@@ -1,289 +1,374 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Umalytics</title>
-<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Umalytics — ウマ娘 相性探索</title>
+<script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
 <style>
 :root{
   color-scheme:dark;
-  --bg:#09101a;--panel:#101927;--panel2:#142032;--panel3:#0c1420;
-  --text:#edf4ff;--muted:#a9bad2;--line:#27364d;--accent:#79a9ff;
-  --accent2:#b198ff;--good:#77d5a0;--warn:#f2c76b;--danger:#ff929d;
+  --bg:#0b1220;--panel:#111c2e;--panel2:#16233a;--panel3:#0d1626;
+  --text:#eef3fc;--muted:#a7b8d0;--line:#263652;--accent:#7fb0ff;--accent2:#b198ff;
+  --good:#7fd8a4;--warn:#f2c76b;--danger:#ff929d;--radius:14px;
 }
 *{box-sizing:border-box}
-html,body{height:100%;margin:0}
-body{font-size:13px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text);overflow:hidden}
-.app{display:grid;grid-template-columns:300px minmax(0,1fr) 400px;grid-template-rows:54px minmax(0,1fr);height:100vh}
-.appHeader{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);z-index:30}
-.appHeader .brand{display:flex;align-items:baseline;gap:10px;white-space:nowrap}
-.appHeader h1{font-size:17px;margin:0}
-.appHeader .tagline{color:var(--muted);font-size:11px}
-.appHeader .spacer{flex:1}
-.appHeader .status{margin:0!important;padding:5px 10px;white-space:nowrap}
-.viewGuide{position:absolute;left:12px;bottom:12px;z-index:17;max-width:min(520px,72%);padding:8px 11px;border:1px solid var(--line);border-radius:10px;background:rgba(10,18,29,.9);backdrop-filter:blur(10px);font-size:11px;line-height:1.55;color:var(--muted)}
-.viewGuide b{color:var(--text)}
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.sidebar,.inspector{background:var(--panel);overflow:auto}
-.sidebar{border-right:1px solid var(--line);padding:15px}
-.inspector{border-left:1px solid var(--line);display:flex;flex-direction:column;min-width:0}
-main{position:relative;min-width:0;overflow:hidden}
-h1{font-size:18px;margin:0 0 4px} h2{font-size:15px;margin:0 0 9px}
-.sub,.tiny,.note{color:var(--muted);line-height:1.55}.sub{font-size:12px}.tiny{font-size:11px}.note{font-size:11px}
-.version{font-size:9px;letter-spacing:.12em;color:var(--accent);text-transform:uppercase;margin-bottom:2px}
-.section{margin-top:13px;padding-top:12px;border-top:1px solid var(--line)}
-label{display:block;font-size:12px;margin:8px 0 4px;color:#d4def0}
-select,input[type=text],textarea{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel3);color:var(--text);outline:none;font:inherit;font-size:12px}
-textarea{min-height:68px;resize:vertical}
-input[type=range]{width:100%;accent-color:var(--accent)}
-button{width:100%;padding:7px 9px;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:#182437;color:var(--text);cursor:pointer;font:inherit;font-size:12px}
-button:hover{background:#21304a}.secondary{background:transparent}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-.status{padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:var(--panel3);font-size:11px;line-height:1.5;color:var(--muted)}
+html,body{margin:0;padding:0}
+body{font-size:14px;line-height:1.6;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--text)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+h1{font-size:22px;margin:0}h2{font-size:16px;margin:0 0 8px}h3{font-size:14px;margin:0 0 6px}
+.muted{color:var(--muted)}.small{font-size:12px}.tiny{font-size:11px;color:var(--muted)}
+.layout{display:grid;grid-template-columns:216px minmax(0,1fr);min-height:100vh}
+/* nav */
+.nav{position:sticky;top:0;height:100vh;padding:20px 14px;border-right:1px solid var(--line);background:var(--panel3);display:flex;flex-direction:column;gap:6px}
+.brand{padding:2px 8px 14px}
+.brand .logo{font-size:11px;letter-spacing:.14em;color:var(--accent);text-transform:uppercase}
+.brand .name{font-size:17px;font-weight:700}
+.brand .tag{font-size:11px;color:var(--muted)}
+.navBtn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:10px 12px;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--text)}
+.navBtn b{font-size:14px}.navBtn span{font-size:11px;color:var(--muted)}
+.navBtn:hover{background:var(--panel2)}
+.navBtn.active{background:var(--panel2);border-color:var(--line)}
+.navBtn.active b{color:var(--accent)}
+.navFoot{margin-top:auto;padding:8px;font-size:11px;color:var(--muted);line-height:1.55}
+.status{padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);font-size:12px;color:var(--muted)}
 .status.ok{border-color:#275744;color:#9ce4bb}.status.err{border-color:#6b3640;color:#ffb0b8}
-.value{color:var(--accent);font-variant-numeric:tabular-nums}
-.check{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:12px;color:#d4def0}.check input{margin:0}
-details{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
-details:first-of-type{border-top:0}
-summary{cursor:pointer;font-size:13px;font-weight:700;color:#dce8fb;user-select:none}
-details[open] summary{margin-bottom:7px}
-.viewTabs{display:flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--panel3)}
-.viewTabs button{width:auto;margin:0;background:transparent;padding:7px 14px;font-size:12px;white-space:nowrap}
-.viewTabs button.active{background:#1e304b;border-color:#466b9c}
-.view{position:absolute;inset:0;display:none}.view.active{display:block}
-#affinityNetwork,#hyperNetwork{position:absolute;inset:0}
-#affinityNetwork{transition:opacity .18s ease}
-#chordSvg{position:absolute;inset:0;width:100%;height:100%}
-.graphInfo{position:absolute;top:12px;left:12px;z-index:18;width:min(330px,42%);max-height:140px;overflow:auto;padding:9px 10px;border:1px solid #365071;border-radius:10px;background:rgba(10,18,29,.94);backdrop-filter:blur(12px);box-shadow:0 8px 24px rgba(0,0,0,.28);font-size:10px;line-height:1.5;display:none;pointer-events:none}
-.graphInfo.show{display:block}
-.graphInfo .title{font-size:12px;font-weight:700;color:#f2f6ff;margin-bottom:3px}
-.graphInfo .meta{color:var(--muted)}
-.graphInfo .strong{color:#fff;font-weight:700}
-.badges{
- position:absolute;top:12px;left:50%;transform:translateX(-50%);
- display:flex;align-items:center;justify-content:center;gap:10px;
- pointer-events:none;z-index:19;
- padding:3px 8px;border-radius:999px;
- background:rgba(9,16,26,.62);backdrop-filter:blur(8px);
- color:var(--muted);white-space:nowrap;
-}
-.badge{padding:0;border:0;background:transparent;font-size:11px;color:var(--muted)}
-.badge+.badge::before{content:"·";margin-right:10px;color:#53647d}
-.badge strong{color:#dce8f8;font-weight:650}
-.groupHighlightBadge{position:absolute;left:12px;bottom:12px;z-index:16;max-width:min(620px,78%);padding:8px 10px;border:1px solid #8db4ff;border-radius:10px;background:rgba(14,27,46,.92);backdrop-filter:blur(10px);font-size:10px;line-height:1.55;display:none}
-.mapTools{position:absolute;top:12px;right:12px;z-index:21;display:flex;flex-direction:column;align-items:flex-end;gap:7px}
-.mapToolBtn{width:38px;height:38px;margin:0;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(12,20,32,.88);backdrop-filter:blur(10px);box-shadow:0 5px 18px rgba(0,0,0,.22)}
-.mapToolBtn svg{width:18px;height:18px;stroke:#edf4ff;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.mapToolBtn.active{border-color:#6796d9;background:#1a2b43}
-.searchPopover{width:270px;padding:10px;border:1px solid #365071;border-radius:11px;background:rgba(12,20,32,.96);backdrop-filter:blur(14px);box-shadow:0 12px 30px rgba(0,0,0,.36);display:none}
-.searchPopover.open{display:block}
-.searchPopover .searchTitle{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:11px;font-weight:700}
-.searchPopover .searchHint{font-size:9px;color:var(--muted);line-height:1.45;margin-top:6px}
-.inspectorTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px;border-bottom:1px solid var(--line);position:sticky;top:0;background:rgba(16,25,39,.96);backdrop-filter:blur(10px);z-index:10}
-.tab{margin:0;padding:8px 4px;background:transparent;font-size:12px}
-.tab.active{background:#1f304a;border-color:#3c628f}
-.tabBody{display:none;padding:14px;overflow:auto}.tabBody.active{display:block}
-.cards{display:grid;gap:7px}.card{border:1px solid var(--line);border-radius:10px;background:#0d1521;padding:10px;cursor:pointer}
-.card:hover{border-color:#516889}.card.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
-.cardHead{display:flex;justify-content:space-between;gap:8px}.metricsText{font-size:9px;color:var(--muted);text-align:right;white-space:nowrap}
-.members{font-size:12px;line-height:1.55;margin-top:7px}.req{color:#b8d2ff;font-weight:700}
-.summaryStats{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 11px}.stat{font-size:9px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#0d1521}.stat b{display:block;font-size:14px}
-.pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.pill{border:1px solid var(--line);border-radius:999px;padding:3px 7px;font-size:9px;background:var(--panel2)}
-.matrixWrap{overflow:auto;max-height:300px;border:1px solid var(--line);border-radius:9px;margin-top:10px}
-table{border-collapse:collapse;font-size:9px;min-width:max-content}th,td{border:1px solid #30394a;padding:5px 6px;text-align:center;white-space:nowrap}th{background:#171d27;position:sticky;z-index:1}thead th{top:0}tbody th{left:0}
-.empty{font-size:12px;color:var(--muted);line-height:1.62;padding:10px;border:1px dashed var(--line);border-radius:9px}
+/* main */
+main{padding:26px 30px 60px;max-width:1180px;width:100%;margin:0 auto}
+.view{display:none}.view.active{display:block}
+.viewHead{margin-bottom:18px}
+.viewHead p{margin:4px 0 0;color:var(--muted);font-size:13px}
+.card{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.mt{margin-top:14px}.mb{margin-bottom:14px}
+/* home */
+.hero{padding:30px 28px;border-radius:18px;border:1px solid var(--line);background:linear-gradient(135deg,#14233d,#101a2c 60%)}
+.hero h1{font-size:26px;line-height:1.35}
+.hero p{color:var(--muted);margin:8px 0 18px;max-width:640px}
+.searchRow{display:flex;gap:8px;max-width:560px}
+.searchRow input{flex:1}
+input[type=text],select,textarea{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel3);color:var(--text);font:inherit;font-size:14px;width:100%}
+textarea{min-height:64px;resize:vertical}
+.btn{padding:10px 16px;border:1px solid #466b9c;border-radius:10px;background:#1e304b;color:var(--text);font-weight:600;white-space:nowrap}
+.btn:hover{background:#26405f}
+.btn.secondary{background:transparent;border-color:var(--line);font-weight:500}
+.btn.secondary:hover{background:var(--panel2)}
+.btn.small{padding:6px 12px;font-size:13px}
+.qCard{text-align:left;width:100%;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:18px;color:var(--text)}
+.qCard:hover{border-color:#466b9c;background:var(--panel2)}
+.qCard .q{font-size:16px;font-weight:700;margin-bottom:4px}
+.qCard .d{font-size:12px;color:var(--muted)}
+.qCard .go{margin-top:10px;font-size:12px;color:var(--accent);font-weight:600}
+.statStrip{display:flex;gap:22px;flex-wrap:wrap;padding:14px 18px}
+.statStrip .s b{font-size:20px;display:block;line-height:1.2}
+.statStrip .s span{font-size:11px;color:var(--muted)}
+/* lists / rows */
+.row{display:grid;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #1d2c46;font-size:13px}
+.row:last-child{border-bottom:0}
+.affRow{grid-template-columns:minmax(0,1fr) 90px 44px}
+.rankRow{grid-template-columns:26px minmax(0,1fr) 90px 56px}
+.bar{height:6px;border-radius:999px;background:#22334f;overflow:hidden}
+.bar>span{display:block;height:100%;background:linear-gradient(90deg,#77a8ff,#b198ff);border-radius:999px}
+.clickName{color:#dcebff;cursor:pointer;font-weight:600}
+.clickName:hover{color:var(--accent);text-decoration:underline}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:baseline}
+.pill{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;background:var(--panel2);margin:0 5px 6px 0}
+.pill button{all:unset;cursor:pointer}
+.pill.req{border-color:#466b9c;color:#b8d2ff;font-weight:700}
+.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:4px 10px;font-size:12px;background:var(--panel3);margin:0 6px 6px 0}
+/* metrics */
+.metricGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.metric{border:1px solid var(--line);border-radius:10px;background:var(--panel3);padding:10px 12px}
+.metric .k{font-size:11px;color:var(--muted)}
+.metric .v{font-size:19px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.metric .v.smallv{font-size:14px}
+/* forms */
+label{display:block;font-size:13px;margin:14px 0 5px;color:#d4def0;font-weight:600}
+label:first-child{margin-top:0}
+.hint{font-size:12px;color:var(--muted);margin-top:4px}
+.rangeRow{display:flex;align-items:center;gap:12px}
+.rangeRow output{font-weight:700;color:var(--accent);min-width:34px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--accent)}
+.check{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:12px}
+details{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:14px 18px}
+details summary{cursor:pointer;font-weight:700;font-size:14px}
+details[open] summary{margin-bottom:6px}
+/* graph areas */
+.graphBox{position:relative;border:1px solid var(--line);border-radius:var(--radius);background:#09101a;overflow:hidden}
+.graphBox .canvas{position:absolute;inset:0}
+.graphHint{position:absolute;left:12px;bottom:12px;z-index:5;max-width:min(480px,80%);padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:rgba(10,18,29,.9);font-size:12px;color:var(--muted)}
+.seg{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--panel3)}
+.seg button{border:1px solid transparent;background:transparent;color:var(--text);padding:7px 14px;border-radius:8px;font-size:13px;white-space:nowrap}
+.seg button.active{background:#1e304b;border-color:#466b9c;font-weight:700}
+.toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.toolbar .spacer{flex:1}
+/* group results */
+.gCard{width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;background:var(--panel3);padding:13px 15px;color:var(--text);margin-bottom:10px}
+.gCard:hover{border-color:#466b9c}
+.gCard.selected{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.gCard .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.gCard .members{margin-top:5px;font-size:13px;line-height:1.6}
+.gCard .req{color:#b8d2ff;font-weight:700}
+.matrixWrap{overflow:auto;border:1px solid var(--line);border-radius:10px;margin-top:12px}
+table{border-collapse:collapse;font-size:12px;min-width:max-content}
+th,td{border:1px solid #2b3c58;padding:6px 8px;text-align:center;white-space:nowrap}
+th{background:#16233a;position:sticky;z-index:1}thead th{top:0}tbody th{left:0;text-align:left}
+.empty{font-size:13px;color:var(--muted);line-height:1.7;padding:16px;border:1px dashed var(--line);border-radius:12px}
 .warn{color:var(--warn)}.ok{color:var(--good)}
-.metricGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.metric{border:1px solid var(--line);border-radius:9px;padding:8px;background:#0f1825}
-.metric .k{font-size:9px;color:var(--muted)}.metric .v{font-size:16px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}.metric .v.smallv{font-size:12px}
-.rankRow,.affRow,.clusterRow{display:grid;align-items:center;gap:7px;border-bottom:1px solid #1d293c;padding:7px 0;font-size:12px}
-.rankRow{grid-template-columns:22px 1fr 52px}.affRow{grid-template-columns:1fr 42px}.clusterRow{grid-template-columns:1fr 46px}
-.bar{height:4px;border-radius:999px;background:#253249;overflow:hidden;margin-top:4px}.bar>span{display:block;height:100%;background:linear-gradient(90deg,#77a8ff,#b198ff);border-radius:999px}
-.clickName{color:#dcebff;cursor:pointer}.clickName:hover{color:var(--accent);text-decoration:underline}
-.overviewCard{border:1px solid var(--line);border-radius:10px;background:#0d1521;padding:10px;margin-top:8px}
-.path{font-size:12px;line-height:1.7;color:#dce7f8}.path span{color:var(--accent)}
-.relationTags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}.relationTag{font-size:9px;border:1px solid var(--line);border-radius:6px;padding:3px 5px;color:#cbd6e6}
-.splitHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.legend{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
-.chip{border:1px solid var(--line);border-radius:999px;padding:4px 7px;font-size:9px;background:#0d1521}
-.chordNode{cursor:pointer}
-@media(max-width:1180px){
- .app{grid-template-columns:280px minmax(0,1fr)}
- .inspector{position:absolute;right:0;top:54px;width:400px;height:calc(100% - 54px);z-index:25;box-shadow:-10px 0 24px rgba(0,0,0,.35)}
-}
+.path{font-size:14px;line-height:1.9}
+.path .sep{color:var(--muted);margin:0 4px}
+.relationTag{display:inline-block;border:1px solid var(--line);border-radius:7px;padding:3px 7px;font-size:12px;margin:0 5px 6px 0;background:var(--panel3)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.backBtn{border:0;background:transparent;color:var(--accent);padding:0;font-size:13px;font-weight:600;margin-bottom:10px}
+.clusterCard .bar{margin:8px 0 5px}
+@media(max-width:900px){.grid4{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){
- body{overflow:auto}
- .app{display:block;height:auto}
- .sidebar,.inspector{position:static;width:auto;height:auto;border:0;border-bottom:1px solid var(--line)}
- main{height:70vh}
- .inspectorTabs{position:static}
- .appHeader{flex-wrap:wrap;height:auto;padding:8px 10px;row-gap:8px}
- .appHeader .tagline{display:none}
- .viewTabs{order:3;width:100%;overflow-x:auto;
-   overflow-x:auto;overflow-y:hidden;white-space:nowrap;
-   scrollbar-width:none;
- }
- .viewTabs::-webkit-scrollbar{display:none}
- .viewTabs button{flex:0 0 auto;padding:7px 9px}
- .mapTools{top:8px;right:8px}
- .viewGuide{display:none}
- .badges{
-   top:12px;left:8px;right:54px;transform:none;
-   width:auto;max-width:none;
-   gap:8px;padding:3px 7px;
- }
- .badge+.badge::before{margin-right:8px}
- .graphInfo{
-   top:80px;left:8px;right:8px;width:auto;
-   max-height:118px;
- }
- .groupHighlightBadge{
-   left:8px;right:8px;bottom:8px;max-width:none;
- }
+  .layout{grid-template-columns:1fr}
+  .nav{position:fixed;left:0;right:0;bottom:0;top:auto;height:auto;flex-direction:row;padding:6px 6px calc(6px + env(safe-area-inset-bottom));border-right:0;border-top:1px solid var(--line);z-index:50;gap:2px}
+  .brand,.navFoot{display:none}
+  .navBtn{align-items:center;padding:8px 2px}
+  .navBtn b{font-size:12px}.navBtn span{display:none}
+  main{padding:18px 14px 96px}
+  .grid2,.grid3,.grid4{grid-template-columns:1fr}
+  .metricGrid{grid-template-columns:1fr 1fr}
+  .hero{padding:22px 18px}.hero h1{font-size:21px}
+  .searchRow{flex-direction:column}
+  .affRow{grid-template-columns:minmax(0,1fr) 56px 40px}
+  .rankRow{grid-template-columns:22px minmax(0,1fr) 56px 48px}
 }
 </style>
 </head>
 <body>
-<div class="app">
-<header class="appHeader">
-  <div class="brand"><span class="version" style="margin:0">Umalytics</span><h1>ウマ娘 相性探索</h1><span class="tagline">相性の構造を、3つの見方で掘る</span></div>
-  <div class="viewTabs" role="tablist" aria-label="表示切替">
-    <button data-view="affinity" class="active">相性ネットワーク</button>
-    <button data-view="hyper">グループ関係</button>
-    <button data-view="chord">クラスタ俯瞰</button>
+<div class="layout">
+<nav class="nav" aria-label="主な操作">
+  <div class="brand">
+    <div class="logo">Umalytics</div>
+    <div class="name">ウマ娘 相性探索</div>
+    <div class="tag">相性の構造を、問いから掘る</div>
   </div>
-  <div class="spacer"></div>
-  <div id="status" class="status">相性データを読み込み中…</div>
-</header>
-<aside class="sidebar">
-
-  <details open>
-    <summary>表示条件</summary>
-    <div class="tiny">変更は自動でグラフに反映されます。3つの表示すべてに共通です。</div>
-    <div class="check"><input id="showLabels" type="checkbox" checked><span>ノード名</span></div>
-    <label>辺の残し方</label>
-    <select id="edgeMode">
-      <option value="union">どちらかの上位N</option>
-      <option value="mutual">双方の上位N</option>
-      <option value="threshold">最低相性値のみ</option>
-    </select>
-    <label>上位 N 人 <span class="value" id="topNValue">10</span></label>
-    <input id="topN" type="range" min="3" max="30" step="1" value="10">
-    <label>最低相性値 <span class="value" id="minValue">20</span></label>
-    <input id="minAffinity" type="range" min="0" max="45" step="1" value="20">
-    <label>ノードサイズ</label>
-    <select id="sizeMetric">
-      <option value="total">全体総相性</option><option value="strength">表示加重次数</option>
-      <option value="betweenness">媒介中心性</option><option value="participation">クラスタ横断度</option>
-      <option value="degree">表示次数</option>
-    </select>
-    <button id="applyGraph" class="secondary">表示条件を初期値に戻す</button>
-  </details>
-
-  <details>
-    <summary>クラスタ凡例</summary>
-    <div id="clusterLegend" class="legend"></div>
-  </details>
-
-</aside>
+  <button class="navBtn active" data-nav="home"><b>探す</b><span>名前から・問いから始める</span></button>
+  <button class="navBtn" data-nav="group"><b>グループを作る</b><span>全員相性のいい組み合わせ</span></button>
+  <button class="navBtn" data-nav="map"><b>全体を見る</b><span>圏の分かれ方と中心人物</span></button>
+  <button class="navBtn" data-nav="pair"><b>2人を比べる</b><span>直接相性とつながり方</span></button>
+  <div class="navFoot">
+    <div id="status" class="status">相性データを読み込み中…</div>
+    <p>相性値 = 2人が共有する関係IDの重み合計。データは mee1080/umaishow より取得。</p>
+  </div>
+</nav>
 
 <main>
-  <div id="graphInfo" class="graphInfo"></div>
-
-  <div class="badges" id="viewStats">
-    <div class="badge"><strong id="stat1Value">?</strong> <span id="stat1Label">nodes</span></div>
-    <div class="badge"><strong id="stat2Value">?</strong> <span id="stat2Label">edges</span></div>
-    <div class="badge"><strong id="stat3Value">?</strong> <span id="stat3Label">clusters</span></div>
+<!-- ============ 探す（入口） ============ -->
+<section class="view active" id="view-home">
+  <div class="hero">
+    <h1>誰の相性を、どう掘りますか？</h1>
+    <p>ウマ娘同士の相性を、1人・グループ・全体・2人の関係という4つの問いから探索できます。まずは気になる子の名前からどうぞ。</p>
+    <form class="searchRow" id="homeSearchForm">
+      <input type="text" id="homeSearch" list="nameList" placeholder="ウマ娘の名前を入力（部分一致可）" autocomplete="off" aria-label="ウマ娘を検索">
+      <button class="btn" type="submit">この子を見る</button>
+    </form>
+    <div class="hint" id="homeSearchHint"></div>
   </div>
 
-  <div class="mapTools">
-    <button id="searchToggle" class="mapToolBtn" type="button" title="ノード探索" aria-label="ノード探索" aria-expanded="false">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
-    </button>
-    <div id="searchPopover" class="searchPopover">
-      <div class="searchTitle"><span>ノード探索</span><span class="tiny">全グラフ共通</span></div>
-      <input id="search" list="nameList" type="text" placeholder="例: オグリキャップ" autocomplete="off">
-      <datalist id="nameList"></datalist>
-      <div class="grid2"><button id="focus">フォーカス</button><button id="resetView" class="secondary">全体表示</button></div>
-      <label>相性ネットワークの周辺強調</label>
-      <select id="egoDepth"><option value="0">選択だけ</option><option value="1" selected>1 hop</option><option value="2">2 hops</option><option value="99">制限なし</option></select>
-      <div class="searchHint">Enterでもフォーカスできます。</div>
-    </div>
+  <div class="grid4 mt">
+    <button class="qCard" data-go="home-search"><div class="q">この子の相性相手は？</div><div class="d">相性上位・所属する圏・つながりの広がりを1人ずつ掘る</div><div class="go">名前で探す →</div></button>
+    <button class="qCard" data-go="group"><div class="q">全員相性のいいグループは？</div><div class="d">全ペアが高相性になる組み合わせを条件指定で探索</div><div class="go">グループを作る →</div></button>
+    <button class="qCard" data-go="map"><div class="q">全体はどんな圏に分かれてる？</div><div class="d">相性ネットワークとクラスタ俯瞰で構造を眺める</div><div class="go">全体を見る →</div></button>
+    <button class="qCard" data-go="pair"><div class="q">この2人はどういう関係？</div><div class="d">直接相性・共通の関係・強相性でつなぐ経路</div><div class="go">2人を比べる →</div></button>
   </div>
 
-  <div id="view-affinity" class="view active"><div id="affinityNetwork"></div></div>
-  <div id="view-hyper" class="view"><div id="hyperNetwork"></div></div>
-  <div id="view-chord" class="view"><svg id="chordSvg"></svg></div>
+  <div class="card statStrip mt" id="homeStats"><span class="muted">読み込み中…</span></div>
 
-  <div id="viewGuide" class="viewGuide"></div>
-  <div id="groupBadge" class="groupHighlightBadge"></div>
-</main>
-
-<section class="inspector">
-  <div class="inspectorTabs">
-    <button class="tab active" data-tab="groups">グループ探索</button>
-    <button class="tab" data-tab="overview">全体</button>
-    <button class="tab" data-tab="node">選択中</button>
-    <button class="tab" data-tab="pair">2人比較</button>
-  </div>
-
-  <div id="tab-groups" class="tabBody active">
-    <h2>高相性グループ探索</h2>
-    <div class="sub">全ペアが高相性のグループを探します。結果は「グループ関係」表示にもそのまま使われます。</div>
-    <div class="section" style="margin-top:10px;padding-top:10px">
-      <label>全ペアの最低相性値 <span class="value" id="thresholdValue">25</span></label>
-      <input id="threshold" type="range" min="20" max="45" step="1" value="25">
-      <label>グループ人数</label>
-      <select id="groupSize">
-        <option value="0">指定なし（極大）</option><option value="3">3人</option><option value="4">4人</option>
-        <option value="5" selected>5人</option><option value="6">6人</option><option value="7">7人</option>
-        <option value="8">8人</option><option value="9">9人</option><option value="10">10人</option>
-      </select>
-      <label>必ず含めるウマ娘</label>
-      <textarea id="requiredNames" placeholder="改行またはカンマ区切り"></textarea>
-      <div id="resolved" class="tiny"></div>
-      <label>並び順</label>
-      <select id="sort"><option value="min">最低相性 → 平均相性</option><option value="avg">平均相性 → 最低相性</option><option value="size">人数 → 最低相性 → 平均相性</option></select>
-      <button id="runGroups">条件で検索</button>
+  <div class="grid2 mt">
+    <div class="card">
+      <h2>相性の圏（クラスタ）</h2>
+      <p class="small muted" style="margin-top:0">相性の強い者同士で自然に分かれる集団です。名前を押すと代表的なメンバーから掘れます。</p>
+      <div id="homeClusters"></div>
     </div>
-    <div class="section">
-      <input id="filter" type="text" placeholder="候補を名前で絞る">
-      <div id="summary" class="summaryStats"></div>
-      <div id="groups" class="cards"></div>
-    </div>
-    <div id="groupDetail" class="section" style="display:none">
-      <h2 id="detailTitle"></h2><div id="detailMetrics" class="tiny"></div>
-      <div id="memberList" class="pills"></div>
-      <div class="matrixWrap"><table id="matrix"></table></div>
+    <div class="card">
+      <h2>全体総相性トップ10</h2>
+      <p class="small muted" style="margin-top:0">全員との相性合計が高い、いわば「誰とでも合う」順です。</p>
+      <div id="homeRanking"></div>
     </div>
   </div>
+</section>
 
-  <div id="tab-overview" class="tabBody">
-    <h2>全体サマリー</h2>
-    <div id="overviewMetrics" class="metricGrid"></div>
-    <div class="section">
-      <div class="splitHead"><h2>ランキング</h2>
-        <select id="rankMetric" style="width:150px"><option value="total">全体総相性</option><option value="strength">表示加重次数</option><option value="betweenness">媒介中心性</option><option value="participation">クラスタ横断度</option><option value="degree">表示次数</option></select>
+<!-- ============ キャラ詳細 ============ -->
+<section class="view" id="view-char">
+  <button class="backBtn" data-go="home">← 探すに戻る</button>
+  <div id="charBody"><div class="empty">まだ誰も選択されていません。「探す」から名前を選んでください。</div></div>
+</section>
+
+<!-- ============ グループを作る ============ -->
+<section class="view" id="view-group">
+  <div class="viewHead">
+    <h1>グループを作る</h1>
+    <p>「全ペアの相性が一定以上」になる組み合わせを探します。条件を変えると候補が更新されます。</p>
+  </div>
+  <div class="grid2" style="align-items:start">
+    <div>
+      <div class="card">
+        <label for="threshold">全ペアの最低相性値</label>
+        <div class="rangeRow"><input type="range" id="threshold" min="0" max="45" value="25"><output id="thresholdValue">25</output></div>
+        <div class="hint">この値を全ペアが満たすグループだけを残します。上げるほど厳しくなります。</div>
+        <label for="groupSize">グループ人数</label>
+        <select id="groupSize">
+          <option value="0">指定なし（極大グループ）</option>
+          <option value="3">3人</option><option value="4">4人</option>
+          <option value="5" selected>5人</option><option value="6">6人</option>
+          <option value="7">7人</option><option value="8">8人</option>
+          <option value="9">9人</option><option value="10">10人</option>
+        </select>
+        <label for="requiredNames">必ず含めるウマ娘（任意）</label>
+        <textarea id="requiredNames" placeholder="例: グランアレグリア&#10;複数いる場合は改行か読点で区切る"></textarea>
+        <div class="hint" id="resolved"></div>
+        <label for="sort">並び順</label>
+        <select id="sort">
+          <option value="size">人数 → 最低相性</option>
+          <option value="min">最低相性が高い順</option>
+          <option value="avg">平均相性が高い順</option>
+        </select>
+        <div class="actions"><button class="btn" id="runGroups">この条件で探す</button></div>
+      </div>
+      <div class="card mt" id="groupDetailCard" style="display:none">
+        <h2 id="detailTitle"></h2>
+        <div class="small" id="detailMetrics"></div>
+        <div class="mt" id="memberList"></div>
+        <div class="matrixWrap"><table id="matrix"></table></div>
+        <div class="hint">行列の数字が各ペアの相性値。名前を押すとその子の詳細へ移動します。</div>
+      </div>
+    </div>
+    <div>
+      <div class="toolbar">
+        <div class="seg" role="tablist" aria-label="グループ結果の表示">
+          <button id="groupModeList" class="active">候補リスト</button>
+          <button id="groupModeMap">関係図</button>
+        </div>
+        <div class="spacer"></div>
+        <span class="small muted" id="groupSummary"></span>
+      </div>
+      <div id="groupListWrap">
+        <input type="text" id="filter" placeholder="候補を名前で絞り込む" aria-label="候補を名前で絞り込む" style="margin-bottom:12px">
+        <div id="groups"><div class="empty">条件を指定して「この条件で探す」を押してください。</div></div>
+      </div>
+      <div id="groupMapWrap" style="display:none">
+        <div class="graphBox" style="height:560px">
+          <div class="canvas" id="hyperNetwork"></div>
+          <div class="graphHint">四角がグループ、丸がメンバー。押すと詳細が左に出ます（上位50グループまで表示）。</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 全体を見る ============ -->
+<section class="view" id="view-map">
+  <div class="viewHead">
+    <h1>全体を見る</h1>
+    <p>色が相性の圏（クラスタ）、線が相性の強さです。ウマ娘を押すと詳細へ、線を押すとその2人の比較へ移動します。</p>
+  </div>
+  <div class="toolbar">
+    <div class="seg" role="tablist" aria-label="全体表示の切替">
+      <button id="mapModeNet" class="active">相性ネットワーク</button>
+      <button id="mapModeChord">クラスタ俯瞰</button>
+    </div>
+    <div class="spacer"></div>
+    <span class="small muted" id="mapStats"></span>
+    <button class="btn secondary small" id="resetMap">強調を解除</button>
+  </div>
+  <div class="graphBox" style="height:min(68vh,640px);min-height:420px">
+    <div class="canvas" id="affinityNetwork"></div>
+    <div class="canvas" id="chordWrap" style="display:none"><svg id="chordSvg" width="100%" height="100%"></svg></div>
+    <div class="graphHint" id="mapHint">ドラッグで移動、スクロールで拡大。ダブルクリックでその子に寄ります。</div>
+  </div>
+
+  <details class="mt">
+    <summary>表示条件（詳細設定）</summary>
+    <p class="small muted">普段は触らなくて大丈夫です。線の残し方や丸の大きさの意味を変えたいときだけどうぞ。変更は自動で反映されます。</p>
+    <div class="grid3">
+      <div>
+        <label for="edgeMode">線の残し方</label>
+        <select id="edgeMode">
+          <option value="union" selected>どちらかの上位に入れば残す</option>
+          <option value="mutual">お互いの上位に入る場合のみ</option>
+          <option value="threshold">相性値のしきい値のみ</option>
+        </select>
+      </div>
+      <div>
+        <label for="topN">各人の上位何人まで</label>
+        <div class="rangeRow"><input type="range" id="topN" min="1" max="30" value="10"><output id="topNValue">10</output></div>
+      </div>
+      <div>
+        <label for="minAffinity">相性値の下限</label>
+        <div class="rangeRow"><input type="range" id="minAffinity" min="0" max="45" value="20"><output id="minValue">20</output></div>
+      </div>
+      <div>
+        <label for="sizeMetric">丸の大きさ</label>
+        <select id="sizeMetric">
+          <option value="total" selected>全体総相性</option>
+          <option value="strength">表示加重次数</option>
+          <option value="betweenness">媒介中心性（橋渡し度）</option>
+          <option value="participation">クラスタ横断度</option>
+          <option value="degree">表示次数</option>
+        </select>
+      </div>
+      <div>
+        <label for="egoDepth">選択時の強調範囲</label>
+        <select id="egoDepth">
+          <option value="1" selected>直接つながる相手まで</option>
+          <option value="2">2つ先まで</option>
+          <option value="99">全体を表示したまま</option>
+        </select>
+      </div>
+      <div>
+        <label class="check" style="margin-top:34px"><input id="showLabels" type="checkbox" checked>名前を表示する</label>
+      </div>
+    </div>
+    <div class="actions"><button class="btn secondary small" id="resetConditions">表示条件を初期値に戻す</button></div>
+  </details>
+
+  <div class="grid2 mt" style="align-items:start">
+    <div class="card">
+      <h2>圏（クラスタ）サマリー</h2>
+      <div id="clusterSummary"></div>
+    </div>
+    <div class="card">
+      <div class="toolbar" style="margin-bottom:6px">
+        <h2 style="margin:0">ランキング</h2>
+        <div class="spacer"></div>
+        <select id="rankMetric" style="width:auto;padding:6px 10px" aria-label="ランキング指標">
+          <option value="total" selected>全体総相性</option>
+          <option value="strength">表示加重次数</option>
+          <option value="betweenness">媒介中心性</option>
+          <option value="participation">クラスタ横断度</option>
+          <option value="degree">表示次数</option>
+        </select>
       </div>
       <div id="ranking"></div>
     </div>
-    <div class="section"><h2>クラスタサマリー</h2><div id="clusterSummary"></div></div>
-  </div>
-
-  <div id="tab-node" class="tabBody">
-    <div id="nodeDetail" class="empty">まだ誰も選択されていません。<br>グラフ上のウマ娘をクリックするか、右上の検索から名前で選ぶと、相性上位や所属クラスタをここに表示します。</div>
-  </div>
-
-  <div id="tab-pair" class="tabBody">
-    <h2>2人の関係を掘る</h2>
-    <label>A</label><input id="pairA" list="nameList" type="text" placeholder="1人目">
-    <label>B</label><input id="pairB" list="nameList" type="text" placeholder="2人目">
-    <button id="compare">比較・経路表示</button>
-    <div id="pairResult" style="margin-top:12px" class="empty">直接相性、共通関係ID、相性ネットワーク上の強相性経路を表示します。</div>
   </div>
 </section>
+
+<!-- ============ 2人を比べる ============ -->
+<section class="view" id="view-pair">
+  <div class="viewHead">
+    <h1>2人を比べる</h1>
+    <p>直接の相性だけでなく、共通する関係や「強相性の連なりでどうつながるか」まで見ます。</p>
+  </div>
+  <div class="card">
+    <div class="grid2">
+      <div><label for="pairA">A</label><input type="text" id="pairA" list="nameList" placeholder="名前を入力" autocomplete="off"></div>
+      <div><label for="pairB">B</label><input type="text" id="pairB" list="nameList" placeholder="名前を入力" autocomplete="off"></div>
+    </div>
+    <div class="actions"><button class="btn" id="compare">比べる</button></div>
+  </div>
+  <div class="card mt" id="pairResultCard" style="display:none"><div id="pairResult"></div></div>
+</section>
+</main>
 </div>
+<datalist id="nameList"></datalist>
 
 <script>
 const $=id=>document.getElementById(id);
@@ -413,254 +498,6 @@ function baseNodeColor(i){const col=palette[communities[i]%palette.length];retur
 function baseNodeFont(){return {size:13,color:"#f2f6ff",strokeWidth:4,strokeColor:"#09101a",background:"rgba(9,16,26,0)"}}
 function selectedNodeFont(){return {size:15,color:"#ffffff",strokeWidth:4,strokeColor:"#07101d",background:"rgba(54,96,155,.88)"}}
 function mutedNodeFont(){return {size:13,color:"rgba(220,230,245,.28)",strokeWidth:3,strokeColor:"rgba(9,16,26,.30)",background:"rgba(9,16,26,0)"}}
-
-/* affinity network */
-function renderAffinityNetwork(){
- hideGraphInfo();
- const host=$("affinityNetwork");
- host.style.opacity="1";
- const sizeKey=$("sizeMetric").value,sizes=scaleValues(metrics[sizeKey]),minV=+$("minAffinity").value;
-
- const nd=names.map((name,i)=>({
-  id:i,
-  label:$("showLabels").checked?name:"",
-  value:sizes[i],
-  group:communities[i],
-  borderWidth:1.2,
-  font:baseNodeFont(),
-  color:baseNodeColor(i)
- }));
-
- const ed=currentEdges.map((e,k)=>({
-  id:k,
-  from:e.from,
-  to:e.to,
-  width:clamp(.55+(e.weight-minV)*.20,.55,5),
-  color:{opacity:.22},
-  smooth:{enabled:true,type:"continuous",roundness:.05}
- }));
-
- const gs={};
- clusterData.forEach(c=>{
-  const col=palette[c.id%palette.length];
-  gs[c.id]={color:{background:col,border:col},font:{color:"#fff"}};
- });
-
- affinityNodes=new vis.DataSet(nd);
- affinityEdges=new vis.DataSet(ed);
-
- if(affinityNetwork)affinityNetwork.destroy();
-
- affinityNetwork=new vis.Network(
-  host,
-  {nodes:affinityNodes,edges:affinityEdges},
-  {
-   nodes:{shape:"dot",scaling:{min:12,max:36}},
-   edges:{selectionWidth:2},
-   groups:gs,
-
-   // 修正前と同じく vis-network 自身に自然な初期配置を任せる。
-   // 固定 seed にして、再構築時の大きな見た目の揺れだけ抑える。
-   layout:{improvedLayout:true,randomSeed:42},
-
-   physics:{
-    enabled:true,
-    solver:"barnesHut",
-
-    // 以前の 260 iteration より軽量。
-    // 初期配置が既に良いため、短い緩和だけで十分。
-    stabilization:{enabled:true,iterations:140,updateInterval:35,fit:true},
-
-    barnesHut:{
-     gravitationalConstant:-5800,
-     centralGravity:.13,
-     springLength:105,
-     springConstant:.035,
-     damping:.24,
-     avoidOverlap:.36
-    }
-   },
-
-   interaction:{
-    hover:true,
-    navigationButtons:true,
-    keyboard:true,
-    tooltipDelay:100,
-    multiselect:true
-   }
-  }
- );
-
- affinityNetwork.once("stabilized",()=>{
-  affinityNetwork.fit({animation:false});
- });
-
- affinityNetwork.on("click",p=>{
-  if(p.nodes.length){
-   clearGroupState(false);
-   lastSelected=p.nodes[0];
-   showNode(lastSelected);
-   highlightEgo(lastSelected,+$("egoDepth").value);
-   showAffinityNodeInfo(lastSelected);
-   switchTab("node");
-  }else if(p.edges.length){
-   clearGroupState(false);
-   lastSelected=null;
-   resetAffinityHighlight();
-   affinityNetwork.selectEdges([p.edges[0]]);
-   showAffinityEdgeInfo(+p.edges[0]);
-  }else{
-   clearGroupState(false);
-   lastSelected=null;
-   resetAffinityHighlight();
-   hideGraphInfo();
-  }
- });
-
- affinityNetwork.on("doubleClick",p=>{
-  if(p.nodes.length){
-   affinityNetwork.focus(p.nodes[0],{scale:1.55,animation:true});
-  }
- });
-}
-
-function resetAffinityHighlight(){
- if(!affinityNodes||!affinityEdges)return;const minV=+$("minAffinity").value;
- affinityNodes.update(names.map((_,i)=>({id:i,opacity:1,borderWidth:1.2,color:baseNodeColor(i),font:baseNodeFont()})));
- affinityEdges.update(currentEdges.map((e,k)=>({id:k,color:{opacity:.22},width:clamp(.55+(e.weight-minV)*.20,.55,5)})));affinityNetwork.unselectAll();
-}
-function highlightEgo(root,depth){
- resetAffinityHighlight();
- if(depth>=99){affinityNodes.update(names.map((_,i)=>({id:i,font:i===root?selectedNodeFont():baseNodeFont(),borderWidth:i===root?4:1.2})));affinityNetwork.selectNodes([root]);return}
- const a=adjacency(currentEdges),seen=new Set([root]),q=[[root,0]];
- while(q.length){const [v,d]=q.shift();if(d>=depth)continue;for(const [w] of a[v])if(!seen.has(w)){seen.add(w);q.push([w,d+1])}}
- affinityNodes.update(names.map((_,i)=>({id:i,opacity:seen.has(i)?1:.12,borderWidth:i===root?4:seen.has(i)?2:1.2,font:i===root?selectedNodeFont():(seen.has(i)?baseNodeFont():mutedNodeFont())})));
- affinityEdges.update(currentEdges.map((e,k)=>({id:k,color:{opacity:seen.has(e.from)&&seen.has(e.to)?.82:.03},width:seen.has(e.from)&&seen.has(e.to)?3:.4})));affinityNetwork.selectNodes([...seen]);
-}
-function highlightAffinityGroup(ids){
- if(!affinityNodes)return;resetAffinityHighlight();const set=new Set(ids);
- affinityNodes.update(names.map((_,i)=>({id:i,opacity:set.has(i)?1:.07,borderWidth:set.has(i)?5:1.2,color:baseNodeColor(i),font:set.has(i)?selectedNodeFont():mutedNodeFont()})));
- affinityEdges.update(currentEdges.map((e,k)=>{const inside=set.has(e.from)&&set.has(e.to),touch=set.has(e.from)||set.has(e.to);return {id:k,color:{opacity:inside?.95:touch?.09:.015},width:inside?Math.max(2.5,.65+(e.weight-(+$("minAffinity").value))*.28):.5}}));
- affinityNetwork.selectNodes(ids);affinityNetwork.fit({nodes:ids,animation:{duration:420,easingFunction:"easeInOutQuad"}});
-}
-
-/* hypergraph */
-function renderHypergraph(){
- if(hyperNetwork){hyperNetwork.destroy();hyperNetwork=null}
- const used=groups.slice(0,HYPER_DISPLAY_LIMIT),occ=new Map();
- used.forEach(g=>g.ids.forEach(i=>occ.set(i,(occ.get(i)||0)+1)));
- const nd=[],ed=[];
- for(const i of occ.keys())nd.push({id:`u${i}`,label:names[i],shape:"dot",size:8+Math.min(12,(occ.get(i)||1)*1.1),color:baseNodeColor(i),font:baseNodeFont()});
- used.forEach((g,gi)=>{nd.push({id:`g${gi}`,label:`G${gi+1}`,shape:"box",margin:5,color:{background:"#24324a",border:"#89aef0",highlight:{background:"#24324a",border:"#89aef0"}},font:{color:"#edf4ff",size:9}});g.ids.forEach(i=>ed.push({from:`g${gi}`,to:`u${i}`,width:1.2,color:{opacity:.28},smooth:{enabled:true,type:"continuous",roundness:.12}}))});
- hyperNodes=new vis.DataSet(nd);hyperEdges=new vis.DataSet(ed);
- hyperNetwork=new vis.Network($("hyperNetwork"),{nodes:hyperNodes,edges:hyperEdges},{physics:{stabilization:{iterations:260},barnesHut:{gravitationalConstant:-4300,centralGravity:.08,springLength:75,springConstant:.035,damping:.32,avoidOverlap:.55}},interaction:{hover:true,tooltipDelay:80},edges:{selectionWidth:2}});
- updateViewStats();
- hyperNetwork.on("click",p=>{
-  if(p.nodes.length){
-   const id=String(p.nodes[0]);
-   if(id.startsWith("g")){
-    const gi=+id.slice(1);
-    if(groups[gi]){showGroup(gi,false);showHyperGroupInfo(gi)}
-   }else if(id.startsWith("u")){
-    clearGroupState(false);const i=+id.slice(1);lastSelected=i;showNode(i);switchTab("node");highlightHyperNode(i);showHyperNodeInfo(i)
-   }
-  }else if(p.edges.length){
-   clearGroupState(false);lastSelected=null;resetHyperHighlight();hyperNetwork.selectEdges([p.edges[0]]);showHyperEdgeInfo(p.edges[0]);
-  }else{
-   clearGroupState(false);lastSelected=null;resetHyperHighlight();hideGraphInfo();
-  }
- });
-}
-function resetHyperHighlight(){
- if(!hyperNodes||!hyperEdges)return;
- const used=groups.slice(0,HYPER_DISPLAY_LIMIT);
- hyperNodes.update(hyperNodes.get().map(n=>({id:n.id,opacity:1,borderWidth:1,font:String(n.id).startsWith("u")?baseNodeFont():undefined})));
- hyperEdges.update(hyperEdges.get().map((e)=>({id:e.id,color:{opacity:.28},width:1.2})));hyperNetwork.unselectAll();
-}
-function highlightHyperNode(i){
- if(!hyperNetwork)return;resetHyperHighlight();const id=`u${i}`,connected=hyperNetwork.getConnectedNodes(id),keep=new Set([id,...connected]);
- hyperNodes.update(hyperNodes.get().map(n=>({id:n.id,opacity:keep.has(String(n.id))?1:.10,font:String(n.id)===id?selectedNodeFont():String(n.id).startsWith("u")?(keep.has(String(n.id))?baseNodeFont():mutedNodeFont()):undefined})));
- hyperEdges.update(hyperEdges.get().map(e=>({id:e.id,color:{opacity:(String(e.from)===id||String(e.to)===id)?.9:.04},width:(String(e.from)===id||String(e.to)===id)?3:0.6})));hyperNetwork.selectNodes([id,...connected]);
-}
-function highlightHyperGroup(index){
- if(!hyperNetwork||index>=Math.min(groups.length,HYPER_DISPLAY_LIMIT))return;resetHyperHighlight();const gid=`g${index}`,g=groups[index],keep=new Set([gid,...g.ids.map(i=>`u${i}`)]);
- hyperNodes.update(hyperNodes.get().map(n=>({id:n.id,opacity:keep.has(String(n.id))?1:.08,font:String(n.id).startsWith("u")?(keep.has(String(n.id))?selectedNodeFont():mutedNodeFont()):undefined,borderWidth:String(n.id)===gid?3:1})));
- hyperEdges.update(hyperEdges.get().map(e=>({id:e.id,color:{opacity:(String(e.from)===gid||String(e.to)===gid)?.95:.03},width:(String(e.from)===gid||String(e.to)===gid)?3:.5})));hyperNetwork.selectNodes([...keep]);hyperNetwork.fit({nodes:[...keep],animation:true});
-}
-
-/* chord */
-function polar(cx,cy,r,a){return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]}
-function arcPath(cx,cy,r,a0,a1){const p0=polar(cx,cy,r,a0),p1=polar(cx,cy,r,a1),large=(a1-a0)>Math.PI?1:0;return `M${p0[0]},${p0[1]} A${r},${r} 0 ${large} 1 ${p1[0]},${p1[1]}`}
-function renderChord(){
- const svg=$("chordSvg"),view=$("view-chord"),rect=view.getBoundingClientRect();if(rect.width<10||rect.height<10)return;
- const w=rect.width,h=rect.height,cx=w/2,cy=h/2,R=Math.max(120,Math.min(w,h)*.39),order=clusterOrder(),n=order.length,gap=.018,totalGap=clusterData.length*gap,usable=Math.PI*2-totalGap;
- const angle=new Map(),ranges=[];let a=-Math.PI/2;
- for(const cl of clusterData.slice().sort((x,y)=>x.id-y.id)){const ids=cl.nodes.slice().sort((x,y)=>metrics.strength[y]-metrics.strength[x]||names[x].localeCompare(names[y],"ja")),span=usable*(ids.length/n),start=a;ids.forEach((id,k)=>angle.set(id,start+span*(k+.5)/ids.length));ranges.push({cl,start,end:start+span});a+=span+gap}
- const minW=Math.min(...currentEdges.map(e=>e.weight),0),maxW=Math.max(...currentEdges.map(e=>e.weight),1);
- let htm=`<rect class="chordBg" width="${w}" height="${h}" fill="#09101a"/>`;
- for(const e of currentEdges){const a1=angle.get(e.from),a2=angle.get(e.to),p1=polar(cx,cy,R-10,a1),p2=polar(cx,cy,R-10,a2),t=(e.weight-minW)/(maxW-minW||1),op=.045+.16*t,sw=.45+1.6*t;htm+=`<path class="chordEdge" data-a="${e.from}" data-b="${e.to}" d="M${p1[0]},${p1[1]} Q${cx},${cy} ${p2[0]},${p2[1]}" fill="none" stroke="#9bb8ff" stroke-opacity="${op}" stroke-width="${sw}"/>`}
- for(const r of ranges){const col=palette[r.cl.id%palette.length],mid=(r.start+r.end)/2,p=polar(cx,cy,R+25,mid);htm+=`<path d="${arcPath(cx,cy,R+8,r.start,r.end)}" fill="none" stroke="${col}" stroke-width="9"/>`;if((r.end-r.start)>.18)htm+=`<text x="${p[0]}" y="${p[1]}" fill="#dbe7f8" font-size="10" text-anchor="middle" dominant-baseline="middle">${esc(r.cl.name)}</text>`}
- for(const id of order){const ang=angle.get(id),p=polar(cx,cy,R,ang),col=palette[communities[id]%palette.length];htm+=`<circle class="chordNode" data-node="${id}" cx="${p[0]}" cy="${p[1]}" r="4" fill="${col}" stroke="${col}" stroke-width="1.2"><title>${esc(names[id])}</title></circle>`}
- htm+=`<text id="chordCenterTitle" x="${cx}" y="${cy-4}" fill="#edf4ff" font-size="15" font-weight="700" text-anchor="middle">クラスタ俯瞰</text><text id="chordCenterSub" x="${cx}" y="${cy+15}" fill="#95a6c0" font-size="10" text-anchor="middle">${currentEdges.length} edges</text>`;
- svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.innerHTML=htm;
- svg.querySelectorAll(".chordNode").forEach(el=>{
-  el.addEventListener("mouseenter",()=>{if(selectedChordNode==null)highlightChordNode(+el.dataset.node,false)});
-  el.addEventListener("mouseleave",()=>{if(selectedChordNode==null)resetChordHighlight()});
-  el.addEventListener("click",ev=>{ev.stopPropagation();selectedChordNode=+el.dataset.node;clearGroupState(false);lastSelected=selectedChordNode;highlightChordNode(selectedChordNode,true);showNode(selectedChordNode);switchTab("node")});
- });
- svg.addEventListener("click",ev=>{
-  if(!(ev.target===svg||ev.target.classList?.contains("chordBg")))return;
-  clearGroupState(false);selectedChordNode=null;lastSelected=null;resetChordHighlight();hideGraphInfo();
- });
- updateViewStats();
-}
-function resetChordHighlight(){
- const svg=$("chordSvg");svg.querySelectorAll(".chordEdge").forEach(e=>{e.style.strokeOpacity="";e.style.strokeWidth=""});svg.querySelectorAll(".chordNode").forEach(n=>{n.style.opacity="1";n.setAttribute("r","4")});
- const t=svg.querySelector("#chordCenterTitle"),s=svg.querySelector("#chordCenterSub");if(t)t.textContent="クラスタ俯瞰";if(s)s.textContent=`${currentEdges.length} edges`;
-}
-function highlightChordNode(id,persistent=false){
- const svg=$("chordSvg");svg.querySelectorAll(".chordEdge").forEach(e=>{const hit=+e.dataset.a===id||+e.dataset.b===id;e.style.strokeOpacity=hit?".78":".018";e.style.strokeWidth=hit?"2.7":".4"});
- svg.querySelectorAll(".chordNode").forEach(n=>{const hit=+n.dataset.node===id;n.style.opacity=hit?"1":".28";n.setAttribute("r",hit?"6":"4")});
- const con=currentEdges.filter(e=>e.from===id||e.to===id).map(e=>({other:e.from===id?e.to:e.from,w:e.weight})).sort((a,b)=>b.w-a.w).slice(0,6),t=svg.querySelector("#chordCenterTitle"),s=svg.querySelector("#chordCenterSub");if(t)t.textContent=names[id];if(s)s.textContent=con.map(x=>`${names[x.other]} ${x.w}`).join(" · ");
-}
-function highlightChordGroup(ids){
- const set=new Set(ids),svg=$("chordSvg");
- svg.querySelectorAll(".chordEdge").forEach(e=>{const inside=set.has(+e.dataset.a)&&set.has(+e.dataset.b),touch=set.has(+e.dataset.a)||set.has(+e.dataset.b);e.style.strokeOpacity=inside?".9":touch?".10":".012";e.style.strokeWidth=inside?"2.8":".45"});
- svg.querySelectorAll(".chordNode").forEach(n=>{const hit=set.has(+n.dataset.node);n.style.opacity=hit?"1":".16";n.setAttribute("r",hit?"6":"4")});
-}
-
-function updateViewStats(){
- const s1=$("stat1Value"),l1=$("stat1Label");
- const s2=$("stat2Value"),l2=$("stat2Label");
- const s3=$("stat3Value"),l3=$("stat3Label");
-
- if(activeView==="affinity"){
-  s1.textContent=names.length;l1.textContent="人";
-  s2.textContent=currentEdges.length;l2.textContent="本の相性";
-  s3.textContent=clusterData.length;l3.textContent="クラスタ";
- }else if(activeView==="hyper"){
-  const used=groups.slice(0,HYPER_DISPLAY_LIMIT);
-  const members=new Set();
-  let incidences=0;
-  used.forEach(g=>{g.ids.forEach(i=>members.add(i));incidences+=g.ids.length});
-  s1.textContent=used.length;l1.textContent="グループ";
-  s2.textContent=members.size;l2.textContent="人";
-  s3.textContent=incidences;l3.textContent="所属";
- }else{
-  s1.textContent=names.length;l1.textContent="人";
-  s2.textContent=currentEdges.length;l2.textContent="本の相性";
-  s3.textContent=clusterData.length;l3.textContent="クラスタ";
- }
-}
-
-/* rebuild */
-function rebuild(){
- currentEdges=buildEdges();communities=detectCommunities(currentEdges);computeMetrics();computeClusterData();
- renderAffinityNetwork();renderChord();renderOverview();renderRanking();renderClusters();updateViewStats();
- if(groups.length)renderHypergraph();
-}
-
-/* group search */
 function thresholdAdj(t){const a=Array.from({length:names.length},()=>new Set());for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++)if(matrix[i][j]>=t){a[i].add(j);a[j].add(i)}return a}
 function intersection(a,b){const o=new Set(),[s,l]=a.size<=b.size?[a,b]:[b,a];for(const x of s)if(l.has(x))o.add(x);return o}
 function parseRequired(){
@@ -683,70 +520,6 @@ function exactSizeGroups(maxCliques,k,required){
 }
 function stats(ids){let min=Infinity,max=0,sum=0,count=0;for(let a=0;a<ids.length;a++)for(let b=a+1;b<ids.length;b++){const v=matrix[ids[a]][ids[b]];min=Math.min(min,v);max=Math.max(max,v);sum+=v;count++}return {min:min===Infinity?0:min,max,avg:count?sum/count:0,pairs:count}}
 function sortGroups(){const mode=$("sort").value;groups.sort((A,B)=>{const a=A.stat,b=B.stat;if(mode==="min")return b.min-a.min||B.ids.length-A.ids.length||b.avg-a.avg;if(mode==="avg")return b.avg-a.avg||b.min-a.min||B.ids.length-A.ids.length;return B.ids.length-A.ids.length||b.min-a.min||b.avg-a.avg})}
-function runGroups(){
- clearGroupState(false);const t=+$("threshold").value,k=+$("groupSize").value,parsed=parseRequired();requiredIds=parsed.ids;
- if(parsed.errors.length){$("resolved").innerHTML=`<span class="warn">${parsed.errors.join("<br>")}</span>`;groups=[];renderGroups();renderHypergraph();return}
- $("resolved").innerHTML=requiredIds.length?`<span class="ok">指定: ${requiredIds.map(i=>esc(names[i])).join(" / ")}</span>`:"指定なし";
- if(k>0&&requiredIds.length>k){groups=[];renderGroups();renderHypergraph();$("resolved").innerHTML+=`<br><span class="warn">指定人数がグループ人数を超えています。</span>`;return}
- const comp=requiredCompatible(requiredIds,t);if(!comp.ok){groups=[];renderGroups();renderHypergraph();$("resolved").innerHTML+=`<br><span class="warn">${esc(names[comp.a])} × ${esc(names[comp.b])} は ${comp.value}</span>`;return}
- $("groups").innerHTML=`<div class="empty">探索中…</div>`;
- setTimeout(()=>{const adj=thresholdAdj(t),minSize=k>0?k:Math.max(3,requiredIds.length),maximal=findMaximalCliques(adj,requiredIds,minSize),raw=k>0?exactSizeGroups(maximal,k,requiredIds):maximal;groups=raw.map(ids=>({ids,stat:stats(ids)}));sortGroups();renderGroups();renderHypergraph();updateViewStats();if(activeView==="hyper"&&hyperNetwork)setTimeout(()=>hyperNetwork.fit({animation:true}),40)},20);
-}
-function renderGroups(){
- const f=$("filter").value.trim(),visible=groups.filter(g=>!f||g.ids.some(i=>names[i].includes(f))),best=visible.length?Math.max(...visible.map(g=>g.stat.min)):0;
- $("summary").innerHTML=`<div class="stat">候補<b>${visible.length}</b></div><div class="stat">最高最低相性<b>${best||"—"}</b></div><div class="stat">ハイパー表示<b>${Math.min(groups.length,HYPER_DISPLAY_LIMIT)}</b></div>${truncated?`<div class="stat warn">上限<b>${MAX_CLIQUES}</b></div>`:""}`;
- if(!visible.length){$("groups").innerHTML=`<div class="empty">条件を満たすグループがありません。</div>`;$("groupDetail").style.display="none";return}
- $("groups").innerHTML="";
- visible.slice(0,500).forEach(g=>{const idx=groups.indexOf(g),d=document.createElement("div");d.className="card"+(idx===selectedGroupIndex?" selected":"");d.dataset.g=idx;d.innerHTML=`<div class="cardHead"><b>G${idx+1} · ${g.ids.length}人</b><div class="metricsText">最低 ${g.stat.min}<br>平均 ${g.stat.avg.toFixed(1)}</div></div><div class="members">${g.ids.map(i=>requiredIds.includes(i)?`<span class="req">${esc(names[i])}</span>`:esc(names[i])).join(" ・ ")}</div>`;d.onclick=()=>showGroup(idx,true);$("groups").appendChild(d)});
-}
-function syncSelectedCards(){document.querySelectorAll("#groups .card").forEach(d=>d.classList.toggle("selected",+d.dataset.g===selectedGroupIndex))}
-function cellColor(v,min,max){if(max<=min)return "rgba(80,160,120,.34)";const x=(v-min)/(max-min);return `rgba(73,162,115,${.16+.46*x})`}
-function showGroup(index,fit=true){
- selectedGroupIndex=index;selectedGroupIds=new Set(groups[index].ids);syncSelectedCards();applyGroupHighlight(fit);
- const g=groups[index],ids=g.ids,s=g.stat;$("groupDetail").style.display="block";$("detailTitle").textContent=`G${index+1}：${ids.length}人の完全高相性グループ`;
- $("detailMetrics").innerHTML=`<b>最低相性 ${s.min}</b>　平均 ${s.avg.toFixed(1)}　最高 ${s.max}<br>${s.pairs}通りの全ペアが条件を満たします。`;
- $("memberList").innerHTML=ids.map(i=>`<span class="pill">${esc(names[i])}</span>`).join("");
- let h="<thead><tr><th></th>"+ids.map(i=>`<th>${esc(names[i])}</th>`).join("")+"</tr></thead><tbody>";
- for(const i of ids){h+=`<tr><th>${esc(names[i])}</th>`;for(const j of ids){if(i===j)h+=`<td>—</td>`;else{const v=matrix[i][j];h+=`<td style="background:${cellColor(v,s.min,s.max)}"><b>${v}</b></td>`}}h+="</tr>"}$("matrix").innerHTML=h+"</tbody>";
-}
-function applyGroupHighlight(fit=true){
- if(selectedGroupIndex==null||!groups[selectedGroupIndex])return;const ids=groups[selectedGroupIndex].ids;
- if(activeView==="affinity")highlightAffinityGroup(ids);else if(activeView==="hyper")highlightHyperGroup(selectedGroupIndex);else highlightChordGroup(ids);
- const g=groups[selectedGroupIndex];$("viewGuide").style.display="none";$("groupBadge").style.display="block";$("groupBadge").innerHTML=`<b>G${selectedGroupIndex+1}</b> · ${g.ids.length}人　最低 ${g.stat.min} / 平均 ${g.stat.avg.toFixed(1)}<br>${g.ids.map(i=>esc(names[i])).join(" ・ ")}`;
-}
-function clearGroupState(reset=true){
- selectedGroupIndex=null;selectedGroupIds.clear();syncSelectedCards();$("groupBadge").style.display="none";$("viewGuide").style.display="";
- if(reset)resetAllHighlights();
-}
-
-/* overview */
-function metricCard(k,v){return `<div class="metric"><div class="k">${k}</div><div class="v">${v}</div></div>`}
-function renderOverview(){
- const n=names.length,e=currentEdges.length,maxPairs=n*(n-1)/2,density=maxPairs?e/maxPairs:0,avg=e?currentEdges.reduce((s,x)=>s+x.weight,0)/e:0,bridge=[...Array(n).keys()].sort((a,b)=>metrics.participation[b]-metrics.participation[a]||a-b)[0];
- $("overviewMetrics").innerHTML=[["表示密度",(100*density).toFixed(1)+"%"],["平均相性",avg.toFixed(1)],["最大クラスタ",(clusterData[0]?.nodes.length||0)+"人"],["越境度1位",bridge!=null?names[bridge]:"—"]].map(([k,v])=>`<div class="metric"><div class="k">${k}</div><div class="v smallv">${esc(v)}</div></div>`).join("");
- $("clusterSummary").innerHTML=clusterData.map(c=>{const col=palette[c.id%palette.length];return `<div class="overviewCard"><div class="clusterRow"><div><b style="color:${col}">${esc(c.name)}</b><div class="tiny">代表: ${c.representatives.map(i=>esc(names[i])).join("、")}</div></div><div>${c.nodes.length}人</div></div><div class="bar"><span style="width:${Math.round(c.cohesion*100)}%"></span></div><div class="tiny" style="margin-top:5px">内部結束率 ${Math.round(c.cohesion*100)}% / C${c.displayId}</div></div>`}).join("");
-}
-function renderRanking(){
- const key=$("rankMetric").value,arr=metrics[key],order=[...Array(names.length).keys()].sort((a,b)=>arr[b]-arr[a]||names[a].localeCompare(names[b],"ja")).slice(0,15),max=arr[order[0]]||1;
- $("ranking").innerHTML=order.map((i,r)=>`<div class="rankRow"><div class="tiny">${r+1}</div><div><span class="clickName" data-rank-node="${i}">${esc(names[i])}</span><div class="bar"><span style="width:${100*(arr[i]/max)}%"></span></div></div><div style="text-align:right">${metricValue(key,arr[i])}</div></div>`).join("");
- document.querySelectorAll("[data-rank-node]").forEach(el=>el.onclick=()=>focusNode(+el.dataset.rankNode));
-}
-function renderClusters(){
- $("clusterLegend").innerHTML=clusterData.map(c=>`<span class="chip" style="border-color:${palette[c.id%palette.length]}">${esc(c.name)} · ${c.nodes.length}</span>`).join("");
-}
-
-/* node detail / pair */
-function showNode(i){
- const top=matrix[i].map((v,j)=>({j,v})).filter(x=>x.j!==i).sort((a,b)=>b.v-a.v||a.j-b.j).slice(0,15),max=top[0]?.v||1,clusterWeights=new Map();
- currentEdges.forEach(e=>{if(e.from===i){const c=communities[e.to];clusterWeights.set(c,(clusterWeights.get(c)||0)+e.weight)}else if(e.to===i){const c=communities[e.from];clusterWeights.set(c,(clusterWeights.get(c)||0)+e.weight)}});
- const cobj=clusterData.find(c=>c.id===communities[i]),clusterList=[...clusterWeights.entries()].sort((a,b)=>b[1]-a[1]);
- $("nodeDetail").innerHTML=`<div style="font-size:17px;font-weight:700">${esc(names[i])}</div><div class="tiny" style="margin-top:3px">${esc(cobj?.name||("C"+(communities[i]+1)))}</div>
- <div class="metricGrid" style="margin-top:10px">${metricCard("全体総相性",fmt(metrics.total[i]))}${metricCard("表示次数",fmt(metrics.degree[i]))}${metricCard("加重次数",fmt(metrics.strength[i]))}${metricCard("媒介中心性",fmt(metrics.betweenness[i],3))}${metricCard("クラスタ横断度",fmt(metrics.participation[i],3))}${metricCard("直相性トップ",fmt(top[0]?.v||0))}</div>
- <div class="section"><h2>相性上位15</h2>${top.map(x=>`<div class="affRow"><div><span class="clickName" data-node="${x.j}">${esc(names[x.j])}</span><div class="bar"><span style="width:${100*x.v/max}%"></span></div></div><div style="text-align:right">${x.v}</div></div>`).join("")}</div>
- <div class="section"><h2>どのクラスタへ伸びているか</h2>${clusterList.length?clusterList.map(([c,w])=>{const obj=clusterData.find(x=>x.id===c);return `<div class="clusterRow"><div>${esc(obj?.name||("C"+(c+1)))}</div><div style="text-align:right">${w}</div></div>`}).join(""):`<div class="empty">表示辺なし</div>`}</div>
- <div class="section"><button id="setPairA" class="secondary">このウマ娘を比較Aに設定</button></div>`;
- document.querySelectorAll("#nodeDetail [data-node]").forEach(el=>el.onclick=()=>focusNode(+el.dataset.node));$("setPairA").onclick=()=>{$("pairA").value=names[i];switchTab("pair")};
-}
 function nameIndex(q){q=(q||"").trim();let i=names.findIndex(n=>n===q);if(i<0){const m=names.map((n,i)=>({n,i})).filter(x=>x.n.includes(q));if(m.length===1)i=m[0].i}return i}
 function sharedRelations(a,b){const out=[];for(const id of relSets[a])if(relSets[b].has(id))out.push([id,weights.get(id)??1]);return out.sort((x,y)=>y[1]-x[1]||x[0]-y[0])}
 function shortestPath(a,b){
@@ -754,101 +527,599 @@ function shortestPath(a,b){
  for(let step=0;step<n;step++){let v=-1,best=Infinity;for(let i=0;i<n;i++)if(!used[i]&&dist[i]<best){best=dist[i];v=i}if(v<0||v===b)break;used[v]=true;for(const [w,aff] of adj[v]){const nd=dist[v]+1/Math.max(aff,.0001);if(nd<dist[w]){dist[w]=nd;prev[w]=v}}}
  if(!Number.isFinite(dist[b]))return null;const path=[];for(let x=b;x!==-1;x=prev[x]){path.push(x);if(x===a)break}path.reverse();return path[0]===a?path:null;
 }
-function comparePair(){
- const a=nameIndex($("pairA").value),b=nameIndex($("pairB").value);if(a<0||b<0||a===b){$("pairResult").innerHTML="異なる2人を正しく指定してください。";return}
- const aff=matrix[a][b],rel=sharedRelations(a,b),path=shortestPath(a,b);
- $("pairResult").innerHTML=`<div style="font-size:16px;font-weight:700">${esc(names[a])} × ${esc(names[b])}</div><div class="metricGrid" style="margin-top:10px">${metricCard("直接相性",aff)}${metricCard("全組合せ内",percentile(aff).toFixed(1)+" pct")}${metricCard("共通関係数",rel.length)}${metricCard("同一クラスタ",communities[a]===communities[b]?"YES":"NO")}</div>
- <div class="section"><h2>相性ネットワーク上の強相性経路</h2><div class="path">${path?path.map((i,k)=>`${k?" → ":""}<span>${esc(names[i])}</span>`).join(""):"経路なし"}</div><div class="tiny" style="margin-top:6px">辺コスト = 1 / 相性値。</div></div>
- <div class="section"><h2>直接相性を構成する共通関係ID</h2><div class="relationTags">${rel.slice(0,80).map(([id,w])=>`<span class="relationTag">#${id} · +${w}</span>`).join("")||"共通IDなし"}</div><div class="tiny" style="margin-top:6px">重み合計 = ${rel.reduce((s,x)=>s+x[1],0)}</div></div>`;
- setView("affinity");clearGroupState(false);resetAffinityHighlight();if(path){const pathSet=new Set(path),edgeIds=new Set();for(let k=0;k<path.length-1;k++){const x=path[k],y=path[k+1],idx=currentEdges.findIndex(e=>(e.from===x&&e.to===y)||(e.from===y&&e.to===x));if(idx>=0)edgeIds.add(idx)}affinityNodes.update(names.map((_,i)=>({id:i,opacity:pathSet.has(i)?1:.12,borderWidth:(i===a||i===b)?4:1.2,font:pathSet.has(i)?((i===a||i===b)?selectedNodeFont():baseNodeFont()):mutedNodeFont()})));affinityEdges.update(currentEdges.map((e,k)=>({id:k,color:{opacity:edgeIds.has(k)?.95:.03},width:edgeIds.has(k)?4:.4})));affinityNetwork.selectNodes(path);affinityNetwork.fit({nodes:path,animation:true})}
+
+/* ================= UI layer (task-oriented) =================
+   画面は「表示方式」ではなくユーザーの問いで分ける:
+   home=探す / char=キャラ詳細 / group=グループを作る /
+   map=全体を見る / pair=2人を比べる
+   計算コア（取得・行列・クラスタ・クリーク・経路）は上の層を再利用。 */
+let currentView="home", currentChar=null, mapMode="net", groupMode="list";
+let mapHighlight=null; // {type:"ego",id} | {type:"path",ids} | {type:"group",ids}
+let chordSelected=null;
+
+function clusterOf(i){return clusterData.find(c=>c.id===communities[i])}
+function clusterColor(i){return palette[communities[i]%palette.length]}
+function nameLink(i){return `<span class="clickName" data-char="${i}"><span class="dot" style="background:${clusterColor(i)}"></span>${esc(names[i])}</span>`}
+document.addEventListener("click",e=>{
+  const el=e.target.closest("[data-char]");
+  if(el){openChar(+el.dataset.char);return}
+  const go=e.target.closest("[data-go]");
+  if(go){
+    if(go.dataset.go==="home-search"){showView("home");setTimeout(()=>$("homeSearch").focus(),30)}
+    else showView(go.dataset.go);
+  }
+});
+
+function showView(v){
+  currentView=v;
+  document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===`view-${v}`));
+  const navKey=v==="char"?"home":v;
+  document.querySelectorAll(".navBtn").forEach(x=>x.classList.toggle("active",x.dataset.nav===navKey));
+  window.scrollTo({top:0});
+  if(v==="map"){
+    if(mapMode==="chord")requestAnimationFrame(renderChord);
+    else if(affinityNetwork)setTimeout(()=>affinityNetwork.fit({animation:true}),40);
+  }
+  if(v==="group"&&groupMode==="map"&&hyperNetwork)setTimeout(()=>hyperNetwork.fit({animation:true}),40);
+}
+document.querySelectorAll(".navBtn").forEach(b=>b.onclick=()=>showView(b.dataset.nav));
+
+/* ---------- home ---------- */
+function renderHome(){
+  const maxPair=Math.max(...allPairValues), avgPair=allPairValues.reduce((s,x)=>s+x,0)/allPairValues.length;
+  $("homeStats").innerHTML=
+    `<div class="s"><b>${names.length}人</b><span>収録ウマ娘</span></div>`+
+    `<div class="s"><b>${clusterData.length}</b><span>相性の圏</span></div>`+
+    `<div class="s"><b>${maxPair}</b><span>最高の相性値</span></div>`+
+    `<div class="s"><b>${avgPair.toFixed(1)}</b><span>全ペアの平均相性</span></div>`;
+  $("homeClusters").innerHTML=clusterData.map(c=>{
+    const col=palette[c.id%palette.length];
+    return `<div style="margin-bottom:12px"><b style="color:${col}">${esc(c.name)}</b> <span class="small muted">${c.nodes.length}人</span>`+
+      `<div class="small" style="margin-top:2px">代表: ${c.representatives.map(i=>nameLink(i)).join("、")}</div></div>`;
+  }).join("");
+  const order=[...Array(names.length).keys()].sort((a,b)=>totals[b]-totals[a]).slice(0,10),max=totals[order[0]]||1;
+  $("homeRanking").innerHTML=order.map((i,r)=>
+    `<div class="row rankRow"><div class="tiny">${r+1}</div><div>${nameLink(i)}</div><div class="bar"><span style="width:${100*totals[i]/max}%"></span></div><div style="text-align:right">${totals[i]}</div></div>`).join("");
+}
+$("homeSearchForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  const q=$("homeSearch").value.trim(),i=nameIndex(q);
+  if(i>=0){$("homeSearchHint").textContent="";openChar(i);return}
+  const cand=names.filter(n=>n.includes(q));
+  $("homeSearchHint").innerHTML=q
+    ? (cand.length?`候補が複数あります: ${cand.slice(0,8).map(n=>`<span class="clickName" data-char="${names.indexOf(n)}">${esc(n)}</span>`).join(" / ")}`:`「${esc(q)}」は見つかりませんでした。`)
+    : "名前を入力してください。";
+});
+
+/* ---------- character detail ---------- */
+function openChar(i){
+  if(!Number.isInteger(i)||i<0)return;
+  currentChar=i;renderChar(i);showView("char");
+}
+function renderChar(i){
+  const c=clusterOf(i),col=clusterColor(i);
+  const top=matrix[i].map((v,j)=>({j,v})).filter(x=>x.j!==i).sort((a,b)=>b.v-a.v||a.j-b.j).slice(0,15);
+  const max=top[0]?.v||1;
+  const clusterWeights=new Map();
+  currentEdges.forEach(e=>{
+    if(e.from===i)clusterWeights.set(communities[e.to],(clusterWeights.get(communities[e.to])||0)+e.weight);
+    else if(e.to===i)clusterWeights.set(communities[e.from],(clusterWeights.get(communities[e.from])||0)+e.weight);
+  });
+  const clusterList=[...clusterWeights.entries()].sort((a,b)=>b[1]-a[1]);
+  const maxCw=clusterList[0]?.[1]||1;
+  const sameCluster=c?c.nodes.filter(j=>j!==i).sort((a,b)=>matrix[i][b]-matrix[i][a]).slice(0,12):[];
+  const mc=(k,v,sub="")=>`<div class="metric"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="tiny">${sub}</div>`:""}</div>`;
+  $("charBody").innerHTML=`
+  <div class="viewHead" style="margin-bottom:6px">
+    <h1><span class="dot" style="background:${col};width:13px;height:13px"></span>${esc(names[i])}</h1>
+    <p>${esc(c?.name||"")}（${c?c.nodes.length:0}人）所属 ・ 最も相性がいいのは ${top[0]?esc(names[top[0].j]):"—"}（${top[0]?.v??"—"}）</p>
+    <div class="actions">
+      <button class="btn small" id="charToGroup">この子を含むグループを探す</button>
+      <button class="btn secondary small" id="charToPair">誰かと比べる</button>
+      <button class="btn secondary small" id="charToMap">全体マップで見る</button>
+    </div>
+  </div>
+  <div class="grid2 mt" style="align-items:start">
+    <div>
+      <div class="card">
+        <h2>相性上位15</h2>
+        <p class="small muted" style="margin-top:0">名前を押すとその子へ、右の「比べる」で2人の関係へ。</p>
+        ${top.map(x=>`<div class="row affRow"><div>${nameLink(x.j)}</div><div class="bar"><span style="width:${100*x.v/max}%"></span></div><div style="text-align:right"><b>${x.v}</b> <span class="clickName" data-pair-with="${x.j}" title="この2人を比べる">⇄</span></div></div>`).join("")}
+      </div>
+      <div class="card mt">
+        <h2>つながりの広がり</h2>
+        <p class="small muted" style="margin-top:0">全体マップで表示中の線が、どの圏へどれだけ伸びているか。</p>
+        ${clusterList.length?clusterList.map(([cid,w])=>{
+          const o=clusterData.find(x=>x.id===cid);
+          return `<div class="row affRow"><div><span class="dot" style="background:${palette[cid%palette.length]}"></span>${esc(o?.name||("C"+(cid+1)))}</div><div class="bar"><span style="width:${100*w/maxCw}%"></span></div><div style="text-align:right">${w}</div></div>`;
+        }).join(""):`<div class="empty">表示中の線がありません。「全体を見る」の表示条件を緩めてみてください。</div>`}
+      </div>
+    </div>
+    <div>
+      <div class="graphBox" style="height:380px">
+        <div class="canvas" id="egoNetwork"></div>
+        <div class="graphHint">相性上位12人との関係図。丸を押すとその子へ移動します。</div>
+      </div>
+      <div class="metricGrid mt">
+        ${mc("全体総相性",fmt(metrics.total[i]),"全員との合計")}
+        ${mc("表示次数",fmt(metrics.degree[i]),"マップ上の線の本数")}
+        ${mc("加重次数",fmt(metrics.strength[i]),"線の相性値の合計")}
+        ${mc("媒介中心性",fmt(metrics.betweenness[i],3),"圏同士の橋渡し度")}
+        ${mc("クラスタ横断度",fmt(metrics.participation[i],3),"圏の外とのつながり")}
+        ${mc("直相性トップ",fmt(top[0]?.v||0),top[0]?esc(names[top[0].j]):"")}
+      </div>
+      <div class="card mt">
+        <h2>同じ圏の仲間</h2>
+        <p class="small muted" style="margin-top:0">${esc(c?.name||"")}の中で相性が高い順。</p>
+        <div>${sameCluster.map(j=>`<span class="pill"><button data-char="${j}">${esc(names[j])} · ${matrix[i][j]}</button></span>`).join("")||"—"}</div>
+      </div>
+    </div>
+  </div>`;
+  $("charToGroup").onclick=()=>{
+    $("requiredNames").value=names[i];
+    showView("group");runGroups();
+  };
+  $("charToPair").onclick=()=>{$("pairA").value=names[i];showView("pair");setTimeout(()=>$("pairB").focus(),30)};
+  $("charToMap").onclick=()=>{mapHighlight={type:"ego",id:i};showView("map");setMapMode("net");applyMapHighlight()};
+  document.querySelectorAll("[data-pair-with]").forEach(el=>el.onclick=()=>{
+    $("pairA").value=names[i];$("pairB").value=names[+el.dataset.pairWith];
+    showView("pair");comparePair();
+  });
+  renderEgo(i,top.slice(0,12).map(x=>x.j));
+}
+let egoNetwork=null;
+function renderEgo(center,neighbors){
+  if(egoNetwork){egoNetwork.destroy();egoNetwork=null}
+  const ids=[center,...neighbors];
+  const nd=ids.map(id=>({
+    id,label:names[id],shape:"dot",
+    size:id===center?26:12+matrix[center][id]/2.2,
+    color:baseNodeColor(id),borderWidth:id===center?4:1.2,
+    font:id===center?selectedNodeFont():baseNodeFont()
+  }));
+  const ed=[];
+  neighbors.forEach(j=>ed.push({from:center,to:j,width:clamp(.8+matrix[center][j]*.14,.8,5),color:{opacity:.55}}));
+  for(let a=0;a<neighbors.length;a++)for(let b=a+1;b<neighbors.length;b++){
+    const v=matrix[neighbors[a]][neighbors[b]];
+    if(v>=25)ed.push({from:neighbors[a],to:neighbors[b],width:1,color:{opacity:.18}});
+  }
+  egoNetwork=new vis.Network($("egoNetwork"),{nodes:new vis.DataSet(nd),edges:new vis.DataSet(ed)},{
+    physics:{stabilization:{iterations:160},barnesHut:{gravitationalConstant:-3200,centralGravity:.25,springLength:110,springConstant:.04,damping:.3,avoidOverlap:.5}},
+    interaction:{hover:true,zoomView:false}
+  });
+  egoNetwork.on("click",p=>{if(p.nodes.length&&p.nodes[0]!==center)openChar(p.nodes[0])});
 }
 
-/* fixed graph explanation */
-function showGraphInfo(title,body){
- const el=$("graphInfo");el.innerHTML=`<div class="title">${title}</div>${body}`;el.classList.add("show");
+/* ---------- group search ---------- */
+function runGroups(){
+  selectedGroupIndex=null;
+  const t=+$("threshold").value,k=+$("groupSize").value,parsed=parseRequired();
+  requiredIds=parsed.ids;
+  const fail=msg=>{
+    $("resolved").innerHTML=`<span class="warn">${msg}</span>`;
+    groups=[];renderGroups();renderHypergraph();
+  };
+  if(parsed.errors.length)return fail(parsed.errors.join("<br>"));
+  $("resolved").innerHTML=requiredIds.length
+    ? `<span class="ok">指定中: ${requiredIds.map(i=>esc(names[i])).join(" / ")}</span>` : "";
+  if(k>0&&requiredIds.length>k)return fail("指定人数がグループ人数を超えています。");
+  const comp=requiredCompatible(requiredIds,t);
+  if(!comp.ok)return fail(`${esc(names[comp.a])} × ${esc(names[comp.b])} の相性は ${comp.value} で、最低値 ${t} に届きません。`);
+  $("groups").innerHTML=`<div class="empty">探索中…</div>`;
+  setTimeout(()=>{
+    const adj=thresholdAdj(t),minSize=k>0?k:Math.max(3,requiredIds.length);
+    const maximal=findMaximalCliques(adj,requiredIds,minSize);
+    const raw=k>0?exactSizeGroups(maximal,k,requiredIds):maximal;
+    groups=raw.map(ids=>({ids,stat:stats(ids)}));
+    sortGroups();renderGroups();renderHypergraph();
+  },20);
 }
-function hideGraphInfo(){
- const el=$("graphInfo");el.classList.remove("show");el.innerHTML="";
+function renderGroups(){
+  const f=$("filter").value.trim();
+  const visible=groups.filter(g=>!f||g.ids.some(i=>names[i].includes(f)));
+  const best=visible.length?Math.max(...visible.map(g=>g.stat.min)):0;
+  $("groupSummary").textContent=groups.length
+    ? `候補 ${visible.length}件 ・ 最高の最低相性 ${best||"—"}${truncated?` ・ 上限${MAX_CLIQUES}件で打ち切り`:""}` : "";
+  if(!visible.length){
+    $("groups").innerHTML=`<div class="empty">条件を満たすグループがありません。最低相性値を下げるか、人数を減らしてみてください。</div>`;
+    $("groupDetailCard").style.display="none";return;
+  }
+  $("groups").innerHTML="";
+  visible.slice(0,300).forEach(g=>{
+    const idx=groups.indexOf(g),d=document.createElement("button");
+    d.className="gCard"+(idx===selectedGroupIndex?" selected":"");d.dataset.g=idx;
+    d.innerHTML=`<div class="head"><b>候補${idx+1} · ${g.ids.length}人</b><span class="small muted">最低 ${g.stat.min} / 平均 ${g.stat.avg.toFixed(1)}</span></div>`+
+      `<div class="members">${g.ids.map(i=>requiredIds.includes(i)?`<span class="req">${esc(names[i])}</span>`:esc(names[i])).join(" ・ ")}</div>`;
+    d.onclick=()=>showGroup(idx);
+    $("groups").appendChild(d);
+  });
+  if(visible.length>300){
+    const note=document.createElement("div");note.className="hint";
+    note.textContent=`上位300件を表示中（全${visible.length}件）。名前で絞り込むと探しやすくなります。`;
+    $("groups").appendChild(note);
+  }
 }
-function showAffinityNodeInfo(i){
- const c=clusterData.find(x=>x.id===communities[i]);
- showGraphInfo(esc(names[i]),`<div class="meta">${esc(c?.name||"")}</div><div style="margin-top:4px">全体総相性 <span class="strong">${fmt(metrics.total[i])}</span> ・ 表示次数 <span class="strong">${fmt(metrics.degree[i])}</span> ・ 加重次数 <span class="strong">${fmt(metrics.strength[i])}</span></div>`);
+function syncSelectedCards(){
+  document.querySelectorAll("#groups .gCard").forEach(d=>d.classList.toggle("selected",+d.dataset.g===selectedGroupIndex));
 }
-function showAffinityEdgeInfo(edgeId){
- const e=currentEdges[edgeId];if(!e)return hideGraphInfo();
- const same=communities[e.from]===communities[e.to];
- showGraphInfo(`${esc(names[e.from])} × ${esc(names[e.to])}`,`<div>相性値 <span class="strong">${e.weight}</span></div><div class="meta">${same?"同一クラスタ":"クラスタ間接続"}</div>`);
+function cellColor(v,min,max){if(max<=min)return "rgba(80,160,120,.34)";const x=(v-min)/(max-min);return `rgba(73,162,115,${.16+.46*x})`}
+function showGroup(index){
+  selectedGroupIndex=index;selectedGroupIds=new Set(groups[index].ids);syncSelectedCards();
+  const g=groups[index],ids=g.ids,s=g.stat;
+  $("groupDetailCard").style.display="block";
+  $("detailTitle").textContent=`候補${index+1}：${ids.length}人のグループ`;
+  $("detailMetrics").innerHTML=`<b>最低相性 ${s.min}</b>　平均 ${s.avg.toFixed(1)}　最高 ${s.max}<br>${s.pairs}通りの全ペアが条件を満たします。`;
+  $("memberList").innerHTML=ids.map(i=>`<span class="pill${requiredIds.includes(i)?" req":""}"><button data-char="${i}">${esc(names[i])}</button></span>`).join("");
+  let h="<thead><tr><th></th>"+ids.map(i=>`<th>${esc(names[i])}</th>`).join("")+"</tr></thead><tbody>";
+  for(const i of ids){
+    h+=`<tr><th>${esc(names[i])}</th>`;
+    for(const j of ids)h+=i===j?"<td>—</td>":`<td style="background:${cellColor(matrix[i][j],s.min,s.max)}"><b>${matrix[i][j]}</b></td>`;
+    h+="</tr>";
+  }
+  $("matrix").innerHTML=h+"</tbody>";
+  if(groupMode==="map")highlightHyperGroup(index);
+  mapHighlight={type:"group",ids:ids.slice()};
 }
-function showHyperNodeInfo(i){
- const count=groups.slice(0,HYPER_DISPLAY_LIMIT).filter(g=>g.ids.includes(i)).length;
- const c=clusterData.find(x=>x.id===communities[i]);
- showGraphInfo(esc(names[i]),`<div class="meta">${esc(c?.name||"")}</div><div style="margin-top:4px">表示中の高相性グループに <span class="strong">${count}</span> 回登場</div>`);
+function setGroupMode(mode){
+  groupMode=mode;
+  $("groupModeList").classList.toggle("active",mode==="list");
+  $("groupModeMap").classList.toggle("active",mode==="map");
+  $("groupListWrap").style.display=mode==="list"?"block":"none";
+  $("groupMapWrap").style.display=mode==="map"?"block":"none";
+  if(mode==="map"){
+    if(!groups.length)runGroups();
+    else setTimeout(()=>{if(hyperNetwork)hyperNetwork.fit({animation:true});
+      if(selectedGroupIndex!=null)highlightHyperGroup(selectedGroupIndex)},40);
+  }
 }
-function showHyperGroupInfo(index){
- const g=groups[index];if(!g)return hideGraphInfo();
- showGraphInfo(`G${index+1} ・ ${g.ids.length}人`,`<div>最低相性 <span class="strong">${g.stat.min}</span> ・ 平均 <span class="strong">${g.stat.avg.toFixed(1)}</span></div><div class="meta" style="margin-top:4px">${g.ids.map(i=>esc(names[i])).join(" ・ ")}</div>`);
-}
-function showHyperEdgeInfo(edgeId){
- const e=hyperEdges?.get(edgeId);if(!e)return hideGraphInfo();
- const a=String(e.from),b=String(e.to),gid=a.startsWith("g")?a:b,uid=a.startsWith("u")?a:b;
- const gi=+gid.slice(1),ui=+uid.slice(1),g=groups[gi];
- showGraphInfo(`G${gi+1} ↔ ${esc(names[ui])}`,`<div>このウマ娘が G${gi+1} のメンバーであることを表すハイパーエッジです。</div>${g?`<div class="meta">G${gi+1}: 最低 ${g.stat.min} / 平均 ${g.stat.avg.toFixed(1)}</div>`:""}`);
-}
-
-/* interactions */
-function switchTab(name){document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===name));document.querySelectorAll(".tabBody").forEach(x=>x.classList.toggle("active",x.id===`tab-${name}`))}
-const VIEW_GUIDES={affinity:'<b>相性ネットワーク</b>　線が相性の強さ、色がクラスタ。ウマ娘をクリックすると周辺が強調され、詳細が右に出ます。',hyper:'<b>グループ関係</b>　四角が「グループ探索」で見つかった高相性グループ、丸がメンバー。クリックで中身を確認できます。',chord:'<b>クラスタ俯瞰</b>　円弧がクラスタ、内側の線が相性。どの圏同士がつながっているかを見る表示です。'};
-function setView(v){
- activeView=v;hideGraphInfo();const vg=$("viewGuide");if(vg)vg.innerHTML=VIEW_GUIDES[v]||'';document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===`view-${v}`));document.querySelectorAll(".viewTabs button").forEach(x=>x.classList.toggle("active",x.dataset.view===v));updateViewStats();
- if(v==="affinity"&&affinityNetwork)setTimeout(()=>affinityNetwork.fit({animation:true}),30);
- if(v==="hyper"){if(!groups.length)runGroups();else if(hyperNetwork)setTimeout(()=>hyperNetwork.fit({animation:true}),30)}
- if(v==="chord")requestAnimationFrame(()=>{renderChord();if(selectedGroupIndex!=null)highlightChordGroup(groups[selectedGroupIndex].ids)});
- if(selectedGroupIndex!=null)setTimeout(()=>applyGroupHighlight(false),60);
-}
-function resetAllHighlights(){
- selectedChordNode=null;if(affinityNetwork)resetAffinityHighlight();if(hyperNetwork)resetHyperHighlight();resetChordHighlight();$("groupBadge").style.display="none";hideGraphInfo();
-}
-function focusNode(i){
- if(!Number.isInteger(i)||i<0)return;clearGroupState(false);lastSelected=i;showNode(i);switchTab("node");
- if(activeView==="affinity"){affinityNetwork.focus(i,{scale:1.45,animation:true});highlightEgo(i,+$("egoDepth").value)}
- else if(activeView==="hyper"){highlightHyperNode(i);if(hyperNetwork&&hyperNodes.get(`u${i}`))hyperNetwork.focus(`u${i}`,{scale:1.25,animation:true})}
- else{selectedChordNode=i;highlightChordNode(i,true)}
-}
-function setSearchPopover(open){$("searchPopover").classList.toggle("open",open);$("searchToggle").classList.toggle("active",open);$("searchToggle").setAttribute("aria-expanded",open?"true":"false");if(open)setTimeout(()=>$("search").focus(),0)}
-
-$("topN").oninput=e=>$("topNValue").textContent=e.target.value;
-$("minAffinity").oninput=e=>$("minValue").textContent=e.target.value;
-$("threshold").oninput=e=>$("thresholdValue").textContent=e.target.value;
-let rebuildTimer=null;const autoRebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(rebuild,350)};
-["edgeMode","topN","minAffinity"].forEach(id=>$(id).addEventListener("input",autoRebuild));
-$("applyGraph").onclick=()=>{$("edgeMode").value="union";$("topN").value=10;$("topNValue").textContent=10;$("minAffinity").value=20;$("minValue").textContent=20;$("sizeMetric").value="total";$("showLabels").checked=true;rebuild()};
-$("showLabels").onchange=renderAffinityNetwork;
-$("sizeMetric").onchange=renderAffinityNetwork;
+$("groupModeList").onclick=()=>setGroupMode("list");
+$("groupModeMap").onclick=()=>setGroupMode("map");
 $("runGroups").onclick=runGroups;
 $("sort").onchange=()=>{sortGroups();renderGroups();renderHypergraph()};
 $("filter").oninput=renderGroups;
-$("rankMetric").onchange=renderRanking;
-$("compare").onclick=comparePair;
-document.querySelectorAll(".tab").forEach(x=>x.onclick=()=>switchTab(x.dataset.tab));
-document.querySelectorAll(".viewTabs button").forEach(x=>x.onclick=()=>setView(x.dataset.view));
-$("searchToggle").onclick=e=>{e.stopPropagation();setSearchPopover(!$("searchPopover").classList.contains("open"))};
-$("searchPopover").onclick=e=>e.stopPropagation();
-document.addEventListener("click",()=>setSearchPopover(false));
-document.addEventListener("keydown",e=>{if(e.key==="Escape")setSearchPopover(false)});
-$("search").addEventListener("keydown",e=>{if(e.key==="Enter"){const i=nameIndex($("search").value);focusNode(i);if(i>=0)setSearchPopover(false)}});
-$("focus").onclick=()=>{const i=nameIndex($("search").value);focusNode(i);if(i>=0)setSearchPopover(false)};
-$("resetView").onclick=()=>{clearGroupState(true);lastSelected=null;if(activeView==="affinity"&&affinityNetwork)affinityNetwork.fit({animation:true});if(activeView==="hyper"&&hyperNetwork)hyperNetwork.fit({animation:true});setSearchPopover(false)};
-window.addEventListener("resize",()=>{if(activeView==="chord")renderChord()});
+$("threshold").oninput=e=>$("thresholdValue").textContent=e.target.value;
+let groupTimer=null;
+const autoRunGroups=()=>{clearTimeout(groupTimer);groupTimer=setTimeout(runGroups,450)};
+$("threshold").addEventListener("input",autoRunGroups);
+$("groupSize").onchange=runGroups;
 
-(async()=>{
- try{
-  const text=await fetchText();parseSource(text);computeMatrix();
-  $("nameList").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");
-  $("status").className="status ok";$("status").innerHTML=`読み込み完了：<b>${names.length}人</b>`;
+/* hypergraph (group relation map) */
+function renderHypergraph(){
+  if(hyperNetwork){hyperNetwork.destroy();hyperNetwork=null}
+  if(!groups.length)return;
+  const used=groups.slice(0,HYPER_DISPLAY_LIMIT),occ=new Map();
+  used.forEach(g=>g.ids.forEach(i=>occ.set(i,(occ.get(i)||0)+1)));
+  const nd=[],ed=[];
+  for(const i of occ.keys())nd.push({id:`u${i}`,label:names[i],shape:"dot",size:8+Math.min(12,(occ.get(i)||1)*1.1),color:baseNodeColor(i),font:baseNodeFont()});
+  used.forEach((g,gi)=>{
+    nd.push({id:`g${gi}`,label:`${gi+1}`,shape:"box",margin:5,
+      color:{background:"#24324a",border:"#89aef0",highlight:{background:"#24324a",border:"#89aef0"}},
+      font:{color:"#edf4ff",size:11}});
+    g.ids.forEach(i=>ed.push({from:`g${gi}`,to:`u${i}`,width:1.2,color:{opacity:.28},smooth:{enabled:true,type:"continuous",roundness:.12}}));
+  });
+  hyperNodes=new vis.DataSet(nd);hyperEdges=new vis.DataSet(ed);
+  hyperNetwork=new vis.Network($("hyperNetwork"),{nodes:hyperNodes,edges:hyperEdges},{
+    physics:{stabilization:{iterations:220},barnesHut:{gravitationalConstant:-4300,centralGravity:.08,springLength:75,springConstant:.035,damping:.32,avoidOverlap:.55}},
+    interaction:{hover:true},edges:{selectionWidth:2}
+  });
+  hyperNetwork.on("click",p=>{
+    if(!p.nodes.length)return;
+    const id=String(p.nodes[0]);
+    if(id.startsWith("g")){const gi=+id.slice(1);if(groups[gi])showGroup(gi)}
+    else if(id.startsWith("u"))openChar(+id.slice(1));
+  });
+  if(selectedGroupIndex!=null&&groupMode==="map")highlightHyperGroup(selectedGroupIndex);
+}
+function resetHyperHighlight(){
+  if(!hyperNodes||!hyperEdges)return;
+  hyperNodes.update(hyperNodes.get().map(n=>({id:n.id,opacity:1,borderWidth:1,font:String(n.id).startsWith("u")?baseNodeFont():undefined})));
+  hyperEdges.update(hyperEdges.get().map(e=>({id:e.id,color:{opacity:.28},width:1.2})));
+  hyperNetwork.unselectAll();
+}
+function highlightHyperGroup(index){
+  if(!hyperNetwork||index>=Math.min(groups.length,HYPER_DISPLAY_LIMIT))return;
+  resetHyperHighlight();
+  const gid=`g${index}`,g=groups[index],keep=new Set([gid,...g.ids.map(i=>`u${i}`)]);
+  hyperNodes.update(hyperNodes.get().map(n=>({
+    id:n.id,opacity:keep.has(String(n.id))?1:.08,borderWidth:String(n.id)===gid?3:1,
+    font:String(n.id).startsWith("u")?(keep.has(String(n.id))?selectedNodeFont():mutedNodeFont()):undefined
+  })));
+  hyperEdges.update(hyperEdges.get().map(e=>{
+    const hit=String(e.from)===gid||String(e.to)===gid;
+    return {id:e.id,color:{opacity:hit?.95:.03},width:hit?3:.5};
+  }));
+  hyperNetwork.selectNodes([...keep]);
+  hyperNetwork.fit({nodes:[...keep],animation:true});
+}
+
+/* ---------- map (whole view) ---------- */
+function setMapMode(mode){
+  mapMode=mode;
+  $("mapModeNet").classList.toggle("active",mode==="net");
+  $("mapModeChord").classList.toggle("active",mode==="chord");
+  $("affinityNetwork").style.display=mode==="net"?"block":"none";
+  $("chordWrap").style.display=mode==="chord"?"block":"none";
+  $("mapHint").textContent=mode==="net"
+    ? "ドラッグで移動、スクロールで拡大。ウマ娘を押すと詳細、線を押すと2人の比較へ。"
+    : "円弧が圏、内側の線が相性。丸を押すとその子の詳細へ。";
+  if(mode==="chord")requestAnimationFrame(()=>{renderChord();applyMapHighlight()});
+  else if(affinityNetwork)setTimeout(()=>affinityNetwork.fit({animation:true}),40);
+}
+$("mapModeNet").onclick=()=>setMapMode("net");
+$("mapModeChord").onclick=()=>setMapMode("chord");
+$("resetMap").onclick=()=>{mapHighlight=null;chordSelected=null;applyMapHighlight();if(affinityNetwork)affinityNetwork.fit({animation:true})};
+
+function renderAffinityNetwork(){
+  const sizeKey=$("sizeMetric").value,sizes=scaleValues(metrics[sizeKey]),minV=+$("minAffinity").value;
+  const nd=names.map((name,i)=>({
+    id:i,label:$("showLabels").checked?name:"",value:sizes[i],group:communities[i],
+    borderWidth:1.2,font:baseNodeFont(),color:baseNodeColor(i)
+  }));
+  const ed=currentEdges.map((e,k)=>({
+    id:k,from:e.from,to:e.to,width:clamp(.55+(e.weight-minV)*.20,.55,5),
+    color:{opacity:.22},smooth:{enabled:true,type:"continuous",roundness:.05}
+  }));
+  const gs={};
+  clusterData.forEach(c=>{const col=palette[c.id%palette.length];gs[c.id]={color:{background:col,border:col},font:{color:"#fff"}}});
+  affinityNodes=new vis.DataSet(nd);affinityEdges=new vis.DataSet(ed);
+  if(affinityNetwork)affinityNetwork.destroy();
+  affinityNetwork=new vis.Network($("affinityNetwork"),{nodes:affinityNodes,edges:affinityEdges},{
+    nodes:{shape:"dot",scaling:{min:12,max:36}},
+    edges:{selectionWidth:2},groups:gs,
+    layout:{improvedLayout:true,randomSeed:42},
+    physics:{enabled:true,solver:"barnesHut",
+      stabilization:{enabled:true,iterations:140,updateInterval:35,fit:true},
+      barnesHut:{gravitationalConstant:-5800,centralGravity:.13,springLength:105,springConstant:.035,damping:.24,avoidOverlap:.36}},
+    interaction:{hover:true,navigationButtons:true,keyboard:true,tooltipDelay:100}
+  });
+  affinityNetwork.once("stabilized",()=>{affinityNetwork.fit({animation:false});applyMapHighlight()});
+  affinityNetwork.on("click",p=>{
+    if(p.nodes.length)openChar(p.nodes[0]);
+    else if(p.edges.length){
+      const e=currentEdges[+p.edges[0]];
+      if(e){$("pairA").value=names[e.from];$("pairB").value=names[e.to];showView("pair");comparePair()}
+    }
+  });
+  affinityNetwork.on("doubleClick",p=>{
+    if(p.nodes.length)affinityNetwork.focus(p.nodes[0],{scale:1.55,animation:true});
+  });
+}
+function applyMapHighlight(){
+  if(mapMode==="chord"){
+    if(mapHighlight?.type==="group")highlightChordGroup(mapHighlight.ids);
+    else if(mapHighlight?.type==="ego")highlightChordNode(mapHighlight.id);
+    else resetChordHighlight();
+    return;
+  }
+  if(!affinityNodes||!affinityEdges)return;
+  const minV=+$("minAffinity").value;
+  if(!mapHighlight){
+    affinityNodes.update(names.map((_,i)=>({id:i,opacity:1,borderWidth:1.2,color:baseNodeColor(i),font:baseNodeFont()})));
+    affinityEdges.update(currentEdges.map((e,k)=>({id:k,color:{opacity:.22},width:clamp(.55+(e.weight-minV)*.20,.55,5)})));
+    affinityNetwork.unselectAll();return;
+  }
+  let keep,strongEdge;
+  if(mapHighlight.type==="ego"){
+    const root=mapHighlight.id,depth=+$("egoDepth").value;
+    if(depth>=99){keep=new Set(names.map((_,i)=>i))}
+    else{
+      const a=adjacency(currentEdges);keep=new Set([root]);
+      const q=[[root,0]];
+      while(q.length){const [v,d]=q.shift();if(d>=depth)continue;
+        for(const [w] of a[v])if(!keep.has(w)){keep.add(w);q.push([w,d+1])}}
+    }
+    strongEdge=e=>keep.has(e.from)&&keep.has(e.to);
+    affinityNodes.update(names.map((_,i)=>({id:i,opacity:keep.has(i)?1:.12,
+      borderWidth:i===root?4:keep.has(i)?2:1.2,
+      font:i===root?selectedNodeFont():(keep.has(i)?baseNodeFont():mutedNodeFont())})));
+  }else{
+    const ids=mapHighlight.ids;keep=new Set(ids);
+    const pathPairs=new Set();
+    if(mapHighlight.type==="path")for(let k=0;k<ids.length-1;k++)pathPairs.add([ids[k],ids[k+1]].sort((a,b)=>a-b).join("-"));
+    strongEdge=e=>mapHighlight.type==="path"
+      ? pathPairs.has([e.from,e.to].sort((a,b)=>a-b).join("-"))
+      : keep.has(e.from)&&keep.has(e.to);
+    affinityNodes.update(names.map((_,i)=>({id:i,opacity:keep.has(i)?1:.08,
+      borderWidth:keep.has(i)?4:1.2,font:keep.has(i)?selectedNodeFont():mutedNodeFont()})));
+  }
+  affinityEdges.update(currentEdges.map((e,k)=>{
+    const s=strongEdge(e);
+    return {id:k,color:{opacity:s?.9:.03},width:s?3.2:.4};
+  }));
+  affinityNetwork.selectNodes([...keep]);
+  if(keep.size<names.length)affinityNetwork.fit({nodes:[...keep],animation:{duration:420,easingFunction:"easeInOutQuad"}});
+}
+
+/* chord */
+function polar(cx,cy,r,a){return [cx+Math.cos(a)*r,cy+Math.sin(a)*r]}
+function arcPath(cx,cy,r,a0,a1){const p0=polar(cx,cy,r,a0),p1=polar(cx,cy,r,a1),large=(a1-a0)>Math.PI?1:0;return `M${p0[0]},${p0[1]} A${r},${r} 0 ${large} 1 ${p1[0]},${p1[1]}`}
+function renderChord(){
+  const svg=$("chordSvg"),wrap=$("chordWrap"),rect=wrap.getBoundingClientRect();
+  if(rect.width<10||rect.height<10)return;
+  const w=rect.width,h=rect.height,cx=w/2,cy=h/2,R=Math.max(110,Math.min(w,h)*.38);
+  const order=clusterOrder(),n=order.length,gap=.018,usable=Math.PI*2-clusterData.length*gap;
+  const angle=new Map(),ranges=[];let a=-Math.PI/2;
+  for(const cl of clusterData.slice().sort((x,y)=>x.id-y.id)){
+    const ids=cl.nodes.slice().sort((x,y)=>metrics.strength[y]-metrics.strength[x]||names[x].localeCompare(names[y],"ja"));
+    const span=usable*(ids.length/n),start=a;
+    ids.forEach((id,k)=>angle.set(id,start+span*(k+.5)/ids.length));
+    ranges.push({cl,start,end:start+span});a+=span+gap;
+  }
+  const minW=Math.min(...currentEdges.map(e=>e.weight),0),maxW=Math.max(...currentEdges.map(e=>e.weight),1);
+  let htm=`<rect class="chordBg" width="${w}" height="${h}" fill="#09101a"/>`;
+  for(const e of currentEdges){
+    const p1=polar(cx,cy,R-10,angle.get(e.from)),p2=polar(cx,cy,R-10,angle.get(e.to));
+    const t=(e.weight-minW)/(maxW-minW||1);
+    htm+=`<path class="chordEdge" data-a="${e.from}" data-b="${e.to}" d="M${p1[0]},${p1[1]} Q${cx},${cy} ${p2[0]},${p2[1]}" fill="none" stroke="#9bb8ff" stroke-opacity="${.045+.16*t}" stroke-width="${.45+1.6*t}"/>`;
+  }
+  for(const r of ranges){
+    const col=palette[r.cl.id%palette.length],mid=(r.start+r.end)/2,p=polar(cx,cy,R+26,mid);
+    htm+=`<path d="${arcPath(cx,cy,R+8,r.start,r.end)}" fill="none" stroke="${col}" stroke-width="9"/>`;
+    if((r.end-r.start)>.16)htm+=`<text x="${p[0]}" y="${p[1]}" fill="#dbe7f8" font-size="12" text-anchor="middle" dominant-baseline="middle">${esc(r.cl.name)}</text>`;
+  }
+  for(const id of order){
+    const p=polar(cx,cy,R,angle.get(id)),col=palette[communities[id]%palette.length];
+    htm+=`<circle class="chordNode" data-node="${id}" cx="${p[0]}" cy="${p[1]}" r="4.5" fill="${col}" style="cursor:pointer"><title>${esc(names[id])}</title></circle>`;
+  }
+  htm+=`<text id="chordCenterTitle" x="${cx}" y="${cy-4}" fill="#edf4ff" font-size="16" font-weight="700" text-anchor="middle">クラスタ俯瞰</text>`+
+       `<text id="chordCenterSub" x="${cx}" y="${cy+17}" fill="#a7b8d0" font-size="12" text-anchor="middle">${names.length}人 ・ ${currentEdges.length}本の相性</text>`;
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`);svg.innerHTML=htm;
+  svg.querySelectorAll(".chordNode").forEach(el=>{
+    el.addEventListener("mouseenter",()=>{if(!mapHighlight)highlightChordNode(+el.dataset.node)});
+    el.addEventListener("mouseleave",()=>{if(!mapHighlight)resetChordHighlight()});
+    el.addEventListener("click",ev=>{ev.stopPropagation();openChar(+el.dataset.node)});
+  });
+  svg.onclick=ev=>{
+    if(ev.target===svg||ev.target.classList?.contains("chordBg")){
+      mapHighlight=null;resetChordHighlight();
+    }
+  };
+}
+function resetChordHighlight(){
+  const svg=$("chordSvg");if(!svg)return;
+  svg.querySelectorAll(".chordEdge").forEach(e=>{e.style.strokeOpacity="";e.style.strokeWidth=""});
+  svg.querySelectorAll(".chordNode").forEach(n=>{n.style.opacity="1";n.setAttribute("r","4.5")});
+  const t=svg.querySelector("#chordCenterTitle"),s=svg.querySelector("#chordCenterSub");
+  if(t)t.textContent="クラスタ俯瞰";
+  if(s)s.textContent=`${names.length}人 ・ ${currentEdges.length}本の相性`;
+}
+function highlightChordNode(id){
+  const svg=$("chordSvg");
+  svg.querySelectorAll(".chordEdge").forEach(e=>{
+    const hit=+e.dataset.a===id||+e.dataset.b===id;
+    e.style.strokeOpacity=hit?".78":".018";e.style.strokeWidth=hit?"2.7":".4";
+  });
+  svg.querySelectorAll(".chordNode").forEach(n=>{
+    const hit=+n.dataset.node===id;
+    n.style.opacity=hit?"1":".28";n.setAttribute("r",hit?"7":"4.5");
+  });
+  const con=currentEdges.filter(e=>e.from===id||e.to===id)
+    .map(e=>({other:e.from===id?e.to:e.from,w:e.weight})).sort((a,b)=>b.w-a.w).slice(0,6);
+  const t=svg.querySelector("#chordCenterTitle"),s=svg.querySelector("#chordCenterSub");
+  if(t)t.textContent=names[id];
+  if(s)s.textContent=con.map(x=>`${names[x.other]} ${x.w}`).join(" · ");
+}
+function highlightChordGroup(ids){
+  const set=new Set(ids),svg=$("chordSvg");
+  svg.querySelectorAll(".chordEdge").forEach(e=>{
+    const inside=set.has(+e.dataset.a)&&set.has(+e.dataset.b);
+    const touch=set.has(+e.dataset.a)||set.has(+e.dataset.b);
+    e.style.strokeOpacity=inside?".9":touch?".10":".012";
+    e.style.strokeWidth=inside?"2.8":".45";
+  });
+  svg.querySelectorAll(".chordNode").forEach(n=>{
+    const hit=set.has(+n.dataset.node);
+    n.style.opacity=hit?"1":".16";n.setAttribute("r",hit?"7":"4.5");
+  });
+}
+
+/* overview / ranking */
+function renderOverview(){
+  $("mapStats").textContent=`${names.length}人 ・ ${currentEdges.length}本の相性 ・ ${clusterData.length}クラスタ`;
+  $("clusterSummary").innerHTML=clusterData.map(c=>{
+    const col=palette[c.id%palette.length];
+    return `<div class="clusterCard" style="margin-bottom:14px">
+      <div style="display:flex;justify-content:space-between;gap:10px">
+        <b style="color:${col}">${esc(c.name)}</b><span class="small muted">${c.nodes.length}人</span>
+      </div>
+      <div class="small muted">代表: ${c.representatives.map(i=>nameLink(i)).join("、")}</div>
+      <div class="bar"><span style="width:${Math.round(c.cohesion*100)}%"></span></div>
+      <div class="tiny">内部結束率 ${Math.round(c.cohesion*100)}%（線が圏の内側に留まる割合）</div>
+    </div>`;
+  }).join("");
+}
+function renderRanking(){
+  const key=$("rankMetric").value,arr=metrics[key];
+  const order=[...Array(names.length).keys()].sort((a,b)=>arr[b]-arr[a]||names[a].localeCompare(names[b],"ja")).slice(0,15);
+  const max=arr[order[0]]||1;
+  $("ranking").innerHTML=order.map((i,r)=>
+    `<div class="row rankRow"><div class="tiny">${r+1}</div><div>${nameLink(i)}</div><div class="bar"><span style="width:${100*(arr[i]/max)}%"></span></div><div style="text-align:right">${metricValue(key,arr[i])}</div></div>`).join("");
+}
+$("rankMetric").onchange=renderRanking;
+
+/* ---------- pair ---------- */
+function comparePair(){
+  const a=nameIndex($("pairA").value),b=nameIndex($("pairB").value);
+  $("pairResultCard").style.display="block";
+  if(a<0||b<0||a===b){
+    $("pairResult").innerHTML=`<div class="empty">異なる2人を正しく指定してください。名前は部分一致でも大丈夫です。</div>`;
+    return;
+  }
+  const aff=matrix[a][b],rel=sharedRelations(a,b),path=shortestPath(a,b);
+  const same=communities[a]===communities[b];
+  const mc=(k,v,sub="")=>`<div class="metric"><div class="k">${k}</div><div class="v">${v}</div>${sub?`<div class="tiny">${sub}</div>`:""}</div>`;
+  $("pairResult").innerHTML=`
+    <h2>${nameLink(a)} × ${nameLink(b)}</h2>
+    <div class="metricGrid mt">
+      ${mc("直接相性",aff)}
+      ${mc("全ペア中の位置",percentile(aff).toFixed(1)+"%","上位"+(100-percentile(aff)).toFixed(1)+"%")}
+      ${mc("共通する関係",rel.length+"件")}
+      ${mc("所属する圏",same?"同じ":"別々",same?esc(clusterOf(a)?.name||""):`${esc(clusterOf(a)?.name||"")} / ${esc(clusterOf(b)?.name||"")}`)}
+      ${mc("Aの相性1位",esc(names[matrix[a].indexOf(Math.max(...matrix[a].filter((v,j)=>j!==a)))]),"")}
+      ${mc("Bの相性1位",esc(names[matrix[b].indexOf(Math.max(...matrix[b].filter((v,j)=>j!==b)))]),"")}
+    </div>
+    <h3 class="mt">強相性の連なりでつなぐと</h3>
+    <div class="path">${path?path.map(i=>nameLink(i)).join('<span class="sep">→</span>'):"経路がありません（表示条件を緩めるとつながるかもしれません）"}</div>
+    <div class="hint">相性の強い線を優先してたどる最短経路です（辺コスト = 1 / 相性値）。</div>
+    <h3 class="mt">直接相性の内訳（共通関係ID）</h3>
+    <div>${rel.slice(0,80).map(([id,w])=>`<span class="relationTag">#${id} · +${w}</span>`).join("")||"共通IDなし"}</div>
+    <div class="hint">重み合計 = ${rel.reduce((s,x)=>s+x[1],0)}${rel.length>80?`（上位80件を表示、全${rel.length}件）`:""}</div>
+    <div class="actions">
+      ${path?`<button class="btn secondary small" id="pairToMap">全体マップで経路を見る</button>`:""}
+      <button class="btn secondary small" id="pairToGroup">この2人を含むグループを探す</button>
+    </div>`;
+  if(path)$("pairToMap").onclick=()=>{
+    mapHighlight={type:"path",ids:path.slice()};
+    showView("map");setMapMode("net");applyMapHighlight();
+  };
+  $("pairToGroup").onclick=()=>{
+    $("requiredNames").value=`${names[a]}\n${names[b]}`;
+    showView("group");runGroups();
+  };
+}
+$("compare").onclick=comparePair;
+[$("pairA"),$("pairB")].forEach(el=>el.addEventListener("keydown",e=>{if(e.key==="Enter")comparePair()}));
+
+/* ---------- rebuild / conditions ---------- */
+function rebuild(){
+  currentEdges=buildEdges();
+  communities=detectCommunities(currentEdges);
+  computeMetrics();computeClusterData();
+  renderAffinityNetwork();renderOverview();renderRanking();renderHome();
+  if(mapMode==="chord"&&currentView==="map")requestAnimationFrame(()=>{renderChord();applyMapHighlight()});
+  if(currentChar!=null&&currentView==="char")renderChar(currentChar);
+}
+$("topN").oninput=e=>$("topNValue").textContent=e.target.value;
+$("minAffinity").oninput=e=>$("minValue").textContent=e.target.value;
+let rebuildTimer=null;
+const autoRebuild=()=>{clearTimeout(rebuildTimer);rebuildTimer=setTimeout(rebuild,350)};
+["edgeMode","topN","minAffinity"].forEach(id=>$(id).addEventListener("input",autoRebuild));
+$("showLabels").onchange=()=>{renderAffinityNetwork();applyMapHighlight()};
+$("sizeMetric").onchange=()=>{renderAffinityNetwork();applyMapHighlight()};
+$("egoDepth").onchange=applyMapHighlight;
+$("resetConditions").onclick=()=>{
+  $("edgeMode").value="union";$("topN").value=10;$("topNValue").textContent=10;
+  $("minAffinity").value=20;$("minValue").textContent=20;
+  $("sizeMetric").value="total";$("showLabels").checked=true;$("egoDepth").value="1";
   rebuild();
-  $("viewGuide").innerHTML=VIEW_GUIDES.affinity;
-  runGroups(); // 未指定時は右ペインの既定値（25 / 5人）を適用
- }catch(e){console.error(e);$("status").className="status err";$("status").textContent=`読み込み失敗: ${e.message}`}
+};
+window.addEventListener("resize",()=>{if(currentView==="map"&&mapMode==="chord")renderChord()});
+
+/* ---------- init ---------- */
+(async()=>{
+  try{
+    const text=await fetchText();parseSource(text);computeMatrix();
+    $("nameList").innerHTML=names.map(n=>`<option value="${esc(n)}"></option>`).join("");
+    $("status").className="status ok";
+    $("status").innerHTML=`読み込み完了：<b>${names.length}人</b>`;
+    rebuild();
+    runGroups(); // 既定条件（最低25 / 5人）で候補を用意しておく
+  }catch(e){
+    console.error(e);
+    $("status").className="status err";
+    $("status").textContent=`読み込み失敗: ${e.message}`;
+    $("homeStats").innerHTML=`<span class="warn">データを読み込めませんでした。通信環境を確認して再読み込みしてください。</span>`;
+  }
 })();
 </script>
 </body>
