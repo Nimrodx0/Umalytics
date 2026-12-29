@@ -203,6 +203,7 @@ th{background:#16233a;position:sticky;z-index:1}thead th{top:0}tbody th{left:0;t
 
 <!-- ============ グループを作る ============ -->
 <section class="view" id="view-group">
+  <button class="backBtn" data-back>← 戻る</button>
   <div class="viewHead">
     <h1>グループを作る</h1>
     <p>「全ペアの相性が一定以上」になる組み合わせを探します。条件を変えると候補が更新されます。</p>
@@ -265,6 +266,7 @@ th{background:#16233a;position:sticky;z-index:1}thead th{top:0}tbody th{left:0;t
 
 <!-- ============ 全体を見る ============ -->
 <section class="view" id="view-map">
+  <button class="backBtn" data-back>← 戻る</button>
   <div class="viewHead">
     <h1>全体を見る</h1>
     <p>色が相性の圏（クラスタ）、線が相性の強さです。ウマ娘を押すと詳細へ、線を押すとその2人の比較へ移動します。</p>
@@ -353,6 +355,7 @@ th{background:#16233a;position:sticky;z-index:1}thead th{top:0}tbody th{left:0;t
 
 <!-- ============ 2人を比べる ============ -->
 <section class="view" id="view-pair">
+  <button class="backBtn" data-back>← 戻る</button>
   <div class="viewHead">
     <h1>2人を比べる</h1>
     <p>直接の相性だけでなく、共通する関係や「強相性の連なりでどうつながるか」まで見ます。</p>
@@ -550,8 +553,49 @@ document.addEventListener("click",e=>{
   }
 });
 
+/* ---------- history routing (browser back/forward) ---------- */
+let applyingRoute=false, routeReady=false, lastAppliedHash=null;
+function routeHash(v){
+  if(v==="char"&&currentChar!=null)return "#/char/"+encodeURIComponent(names[currentChar]);
+  if(v==="pair"){
+    const a=$("pairA").value.trim(),b=$("pairB").value.trim();
+    if(a&&b)return "#/pair/"+encodeURIComponent(a)+"/"+encodeURIComponent(b);
+  }
+  return "#/"+v;
+}
+function pushRoute(v){
+  if(applyingRoute||!routeReady)return;
+  const h=routeHash(v);
+  if(location.hash!==h){history.pushState({view:v},"",h);lastAppliedHash=h}
+}
+function applyRoute(){
+  if(location.hash===lastAppliedHash)return;
+  lastAppliedHash=location.hash;
+  const parts=location.hash.replace(/^#\/?/,"").split("/").filter(Boolean).map(decodeURIComponent);
+  applyingRoute=true;
+  try{
+    if(parts[0]==="char"&&parts[1]){
+      const i=nameIndex(parts[1]);
+      if(i>=0){currentChar=i;renderChar(i);showView("char");return}
+    }
+    if(parts[0]==="pair"&&parts[1]&&parts[2]){
+      $("pairA").value=parts[1];$("pairB").value=parts[2];
+      showView("pair");comparePair();return;
+    }
+    showView(["home","group","map","pair"].includes(parts[0])?parts[0]:"home");
+  }finally{applyingRoute=false}
+}
+window.addEventListener("popstate",applyRoute);
+window.addEventListener("hashchange",()=>{if(!applyingRoute)applyRoute()});
+document.addEventListener("click",e=>{
+  if(e.target.closest("[data-back]")){
+    if(history.length>1)history.back();else showView("home");
+  }
+});
+
 function showView(v){
   currentView=v;
+  pushRoute(v);
   document.querySelectorAll(".view").forEach(x=>x.classList.toggle("active",x.id===`view-${v}`));
   const navKey=v==="char"?"home":v;
   document.querySelectorAll(".navBtn").forEach(x=>x.classList.toggle("active",x.dataset.nav===navKey));
@@ -1077,7 +1121,7 @@ function comparePair(){
     showView("group");runGroups();
   };
 }
-$("compare").onclick=comparePair;
+$("compare").onclick=()=>{comparePair();pushRoute("pair")};
 [$("pairA"),$("pairB")].forEach(el=>el.addEventListener("keydown",e=>{if(e.key==="Enter")comparePair()}));
 
 /* ---------- rebuild / conditions ---------- */
@@ -1114,6 +1158,9 @@ window.addEventListener("resize",()=>{if(currentView==="map"&&mapMode==="chord")
     $("status").innerHTML=`読み込み完了：<b>${names.length}人</b>`;
     rebuild();
     runGroups(); // 既定条件（最低25 / 5人）で候補を用意しておく
+    routeReady=true;
+    if(location.hash)applyRoute();
+    else history.replaceState({view:"home"},"","#/home");
   }catch(e){
     console.error(e);
     $("status").className="status err";
